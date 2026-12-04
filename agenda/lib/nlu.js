@@ -82,6 +82,7 @@ date: giorno preciso richiesto in formato YYYY-MM-DD o null; dateFrom: primo gio
 from, to, time: minuti dalla mezzanotte (es. 15:30 = 930) per "dopo le", "prima delle", "alle", o null
 choice: 1, 2 o 3 se sceglie una delle opzioni numerate, altrimenti null
 name: nome proprio della cliente se lo dice, altrimenti null
+Prossimo appuntamento della cliente: ${ctx.appt || 'nessuno'}. Se ha un appuntamento e dice che non riesce, ha un imprevisto o chiede un altro momento, intent = move; i campi di data e orario descrivono allora il NUOVO momento desiderato, non quello da lasciare.
 Contesto della conversazione: ${ctx.step}${ctx.options ? '. Opzioni proposte: ' + ctx.options : ''}`;
   try {
     const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(8000),

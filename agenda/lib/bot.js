@@ -20,8 +20,11 @@ async function understand(state, phone, text, auth) {
   const expectsName = ['n_name'].includes(c.step);
   const weak = !hasInfo(r) || expectsChoice || (r.intent === 'unknown' && c.step === 'idle');
   const st = state.aiStatus;
-  if (!auth || expectsName || !weak || (st && st.s === 'card' && Date.now() - st.at < 10 * 60000)) return r;
-  const a = await parseAI(text, { today: n.date, weekday: C.fmtDate(n.date).split(' ')[0], step: describe(c),
+  // Con l'AI attiva le regole decidono da sole solo i messaggi brevi e chiari ("la 2", "sì", "giovedì alle 15").
+  const short = text.trim().split(/\s+/).length <= 4;
+  if (!auth || expectsName || (short && !weak) || (st && st.s === 'card' && Date.now() - st.at < 10 * 60000)) return r;
+  const nx = C.nextAppt(state, phone);
+  const a = await parseAI(text, { today: n.date, weekday: C.fmtDate(n.date).split(' ')[0], step: describe(c), appt: nx ? `${sName(state, nx.service)} ${C.fmtWhen(nx.date, nx.start)}` : null,
     services: state.services.map(s => `${s.id} = ${s.name}`).join('; '), serviceIds: state.services.map(s => s.id),
     options: (c.data.options || []).map((o, i) => `${i + 1}) ${C.fmtWhen(o.date, o.start)}`).join(' ') }, auth);
   state.aiStatus = { s: aiLast, at: Date.now() };

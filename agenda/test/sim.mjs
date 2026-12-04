@@ -61,6 +61,10 @@ for (const x of act) { for (const y of act) if (x !== y && x.op === y.op && x.da
 ok(!clash, 'nessun appuntamento sovrapposto'); ok(!out, 'tutti gli appuntamenti dentro gli orari di servizio');
 ok(!C.availOf(s, 'erodita', '2026-12-07').length && !act.some(x => x.op === 'erodita' && x.date === '2026-12-07'), 'nessuna prenotazione quando l\'operatrice non è in servizio');
 
+console.log('\n8b) Frasi libere gestite dalle regole');
+s = fresh(); await talk(s, P.chiara, ['ho un imprevisto col lavoro, riusciamo a fare un altro giorno? anche di mattina', 'facciamo il secondo dai'], false);
+a = C.nextAppt(s, P.chiara); ok(s.appts.filter(x => x.phone === P.chiara && x.status !== 'cancelled').length === 1 && a.start < 13 * 60 && !(a.date === '2026-12-08' && a.start === 600), `spostato a ${C.fmtWhen(a.date, a.start)}`);
+
 console.log('\n9) Periodo generico: settimana prossima sul tardi');
 s = fresh(); await talk(s, P.chiara, ['mi serve un refill volume la settimana prossima, meglio se sul tardi', '1']);
 a = s.appts.filter(x => x.phone === P.chiara).slice(-1)[0];

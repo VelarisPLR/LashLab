@@ -142,7 +142,7 @@ const svc=id=>S.services.find(s=>s.id===id), opn=id=>S.ops.find(o=>o.id===id).na
 function draw(){
   if(!day||day<S.now.date)day=S.now.date;
   $('clock').textContent='Ora del sistema: '+S.now.label+(S.now.simulated?' (simulata)':'');
-  $('tAi').textContent=S.ai?'AI attiva':'AI non attiva: solo regole';$('tAi').classList.toggle('on',S.ai);
+  $('tAi').textContent={ok:'AI attiva',ready:'AI pronta',card:'AI in attesa: manca la carta su Vercel',error:'AI non raggiungibile: uso le regole',off:'AI non attiva: uso le regole'}[S.ai]||'AI';$('tAi').classList.toggle('on',S.ai==='ok'||S.ai==='ready');
   $('tSt').textContent=S.storage==='blob'?'Dati salvati':'Dati temporanei';$('tSt').classList.toggle('on',S.storage==='blob');
   /* chi scrive */
   const w=$('who'),known=Object.entries(S.clients),extra=Object.keys(S.chats).filter(p=>!S.clients[p]);

@@ -16,7 +16,7 @@ export function parseRules(text, today) {
   const no = /^(no|non)\b/.test(t);
   // intenzione
   if (/\b(annull|disdi|disdett|cancell)|non (posso|riesco) (piu )?(venire|esserci)/.test(t)) r.intent = 'cancel';
-  else if (/\b(spost|cambi(o|are|amo)|anticip|posticip|rimand|rinvi)/.test(t)) r.intent = 'move';
+  else if (/\b(spost|cambi(o|are|amo)|anticip|posticip|rimand|rinvi)|altro giorno|altra data|altro orario|imprevisto|non (ce la faccio|riesco) (per|a venire)/.test(t)) r.intent = 'move';
   else if (/nessun[oa]?\b|altri orari|altre date|altro orario|non mi va(nno)? bene|non riesco in quest/.test(t)) r.intent = 'none';
   else if (/quanto cost|prezz|listino|quanto viene|costo/.test(t)) r.intent = 'price';
   else if (/\bdove\b|indirizzo|come arriv|dove siete|posizione/.test(t)) r.intent = 'where';
@@ -58,7 +58,7 @@ export function parseRules(text, today) {
   if (/mattin/.test(t)) r.band = 'am'; else if (/pomeriggio|dopo pranzo/.test(t)) r.band = 'pm'; else if (/\bsera\b|tardi|dopo il lavoro/.test(t)) { r.band = 'pm'; if (r.from == null) r.from = 17 * 60; }
 
   // scelta tra le opzioni proposte
-  if ((m = t.match(/^(?:la |il |l |opzione |numero )?(1|2|3|prim[ao]|second[ao]|terz[ao]|uno|due|tre)\b/))) r.choice = { 1: 1, 2: 2, 3: 3, prima: 1, primo: 1, seconda: 2, secondo: 2, terza: 3, terzo: 3, uno: 1, due: 2, tre: 3 }[m[1]];
+  if ((m = t.match(/^(?:la |il |l |opzione |numero )?(1|2|3|uno|due|tre)\b/) || t.match(/\b(?:la|il|l|opzione|numero) (1|2|3|prim[ao]|second[ao]|terz[ao])\b/) || t.match(/^(prim[ao]|second[ao]|terz[ao])\b/))) r.choice = { 1: 1, 2: 2, 3: 3, prima: 1, primo: 1, seconda: 2, secondo: 2, terza: 3, terzo: 3, uno: 1, due: 2, tre: 3 }[m[1]];
   // nome
   if ((m = text.trim().match(/(?:mi chiamo|sono|il mio nome [eè])\s+([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+)?)/i))) r.name = cap(m[1]);
   return r;
@@ -69,6 +69,7 @@ export const asName = text => { const w = text.trim().replace(/[^A-Za-zÀ-ÿ\s]/
 export const hasInfo = r => r.intent !== 'unknown' || r.service || r.cat || r.date || r.dateFrom || r.band || r.from != null || r.to != null || r.time != null || r.choice || r.name;
 
 // --- modello AI (opzionale): stessi campi, restituiti come JSON ---
+export let aiLast = null;   // esito dell'ultima chiamata: 'ok', 'card' (manca il metodo di pagamento), 'error'
 export async function parseAI(text, ctx, auth) {
   if (!auth) return null;
   const sys = `Sei l'analizzatore dei messaggi WhatsApp di un centro estetico italiano. Oggi è ${ctx.today} (${ctx.weekday}). Restituisci SOLO un oggetto JSON con i campi:
@@ -85,7 +86,8 @@ Contesto della conversazione: ${ctx.step}${ctx.options ? '. Opzioni proposte: ' 
     const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: process.env.AI_MODEL || 'anthropic/claude-haiku-5.5', temperature: 0, max_tokens: 300, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }] }) });
-    if (!res.ok) { console.warn('AI gateway', res.status, (await res.text()).slice(0, 200)); return null; }
+    if (!res.ok) { const msg = (await res.text()).slice(0, 200); aiLast = /credit card|customer_verification/.test(msg) ? 'card' : 'error'; console.warn('AI gateway', res.status, msg); return null; }
+    aiLast = 'ok';
     const out = (await res.json()).choices?.[0]?.message?.content || '', j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
     const r = empty(), ok = new Set(ctx.serviceIds);
     if (['book', 'move', 'cancel', 'yes', 'no', 'none', 'price', 'where', 'human', 'greet', 'unknown'].includes(j.intent)) r.intent = j.intent;
@@ -98,5 +100,5 @@ Contesto della conversazione: ${ctx.step}${ctx.options ? '. Opzioni proposte: ' 
     if ([1, 2, 3].includes(j.choice)) r.choice = j.choice;
     if (typeof j.name === 'string' && j.name.length < 40) r.name = asName(j.name);
     return r;
-  } catch (e) { console.warn('AI gateway error', String(e).slice(0, 200)); return null; }
+  } catch (e) { aiLast = 'error'; console.warn('AI gateway error', String(e).slice(0, 200)); return null; }
 }

@@ -1,6 +1,6 @@
 // Conversazione: riceve un messaggio, capisce la richiesta e risponde usando il motore.
 import * as C from './core.js';
-import { parseRules, parseAI, hasInfo, asName } from './nlu.js';
+import { parseRules, parseAI, hasInfo, asName, aiLast } from './nlu.js';
 
 const ADDRESS = 'Via Bruno Corti 13, Villanuova sul Clisi (BS)';
 const say = (state, phone, text, who = 'bot') => { (state.chats[phone] = state.chats[phone] || []).push({ who, text, at: state.clock || new Date().toISOString() }); };
@@ -19,10 +19,12 @@ async function understand(state, phone, text, auth) {
   const expectsChoice = c.step === 'pick' && !r.choice && r.time == null && !r.date && !r.dateFrom && !r.band && r.from == null && !['none', 'no', 'cancel', 'yes'].includes(r.intent);
   const expectsName = ['n_name'].includes(c.step);
   const weak = !hasInfo(r) || expectsChoice || (r.intent === 'unknown' && c.step === 'idle');
-  if (!auth || expectsName || !weak) return r;
+  const st = state.aiStatus;
+  if (!auth || expectsName || !weak || (st && st.s === 'card' && Date.now() - st.at < 10 * 60000)) return r;
   const a = await parseAI(text, { today: n.date, weekday: C.fmtDate(n.date).split(' ')[0], step: describe(c),
     services: state.services.map(s => `${s.id} = ${s.name}`).join('; '), serviceIds: state.services.map(s => s.id),
     options: (c.data.options || []).map((o, i) => `${i + 1}) ${C.fmtWhen(o.date, o.start)}`).join(' ') }, auth);
+  state.aiStatus = { s: aiLast, at: Date.now() };
   if (!a) return r;
   for (const k of Object.keys(a)) if (k === 'intent' ? a.intent !== 'unknown' : a[k] != null) r[k] = a[k];
   return r;

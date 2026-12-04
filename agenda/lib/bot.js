@@ -50,6 +50,8 @@ function resolveService(state, r, d, allowed) {
 // ---------- proposta degli orari ----------
 function propose(state, phone, d, intro) {
   const c = convo(state, phone), res = C.search(state, d.op, d.min, d.pref || {}, d.apptId);
+  const cur = d.apptId && state.appts.find(x => x.id === d.apptId), same = x => !(cur && x.date === cur.date && x.start === cur.start);   // mai riproporre l'orario attuale
+  res.fit = res.fit.filter(same); res.rest = res.rest.filter(same);
   c.step = 'pick'; c.fails = 0;
   c.data = { ...d, fit: res.fit.slice(0, 12), rest: res.rest.slice(0, 12), phase: res.fit.length ? 'fit' : 'rest', pos: 0, options: [] };
   page(state, phone, intro || (res.fit.length ? `Ecco gli orari liberi di ${opName(state, d.op)}:` : (Object.keys(d.pref || {}).length && d.kind !== 'opmove' ? 'In quel momento non c’è posto. Gli orari più vicini sono:' : `Ecco i primi orari liberi di ${opName(state, d.op)}:`)));

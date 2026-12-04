@@ -236,6 +236,6 @@ export async function handle(state, phone, text, auth) {
   if (r.intent === 'cancel') return startCancel(state, phone);
   const a = C.nextAppt(state, phone);
   if (r.intent === 'greet' || r.intent === 'yes') return say(state, phone, `Ciao ${cl.name}! ${a ? `Il tuo prossimo appuntamento è ${C.fmtWhen(a.date, a.start)} con ${opName(state, a.op)} (${sName(state, a.service)}). ` : ''}Posso prenotare, spostare o annullare un appuntamento: dimmi pure.`);
-  if (++c.fails >= 2) { c.fails = 0; muted[phone] = true; C.notice(state, cl.op, `${cl.name} ha scritto messaggi che il sistema non ha capito: “${text.slice(0, 80)}”. Il chatbot resta in silenzio su questa chat finché non chiede di un appuntamento.`); return say(state, phone, `Non sono sicura di aver capito: ti faccio rispondere da ${opName(state, cl.op)}.`); }
-  say(state, phone, 'Posso aiutarti a prenotare, spostare o annullare un appuntamento, o darti prezzi e indirizzo. Cosa ti serve?');
+  if (++c.fails >= 2) { c.fails = 0; muted[phone] = true; C.notice(state, cl.op, `${cl.name} ha scritto messaggi che il sistema non ha capito: “${text.slice(0, 80)}”. Il chatbot resta in silenzio su questa chat finché non chiede di un appuntamento.`); return say(state, phone, `Sono un assistente automatico e gestisco solo gli appuntamenti: per il resto ho avvisato ${opName(state, cl.op)}, che ti risponde appena può. Se ti serve prenotare, spostare o annullare, scrivimelo qui.`); }
+  say(state, phone, 'Sono l’assistente automatico di LashLab: posso solo prenotare, spostare o annullare un appuntamento, e darti prezzi e indirizzo. Cosa ti serve?');
 }

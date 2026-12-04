@@ -52,7 +52,7 @@ console.log('\n7) Annullamento, prezzi, indirizzo, messaggio non capito');
 s = fresh(); await talk(s, P.anna, ['quanto costa il refill?', 'dove siete?', 'devo annullare', 'sì'], false);
 ok(!C.nextAppt(s, P.anna), 'appuntamento annullato'); ok(s.notices.some(n => n.op === 'jona' && /annullato/.test(n.text)), 'Jona riceve l\'avviso');
 await talk(s, P.anna, ['asdf qwerty', 'boh lallero'], false);
-ok(/ti faccio rispondere/.test(last(s, P.anna)), 'dopo due messaggi non capiti passa all\'operatrice');
+ok(/assistente automatico.*ho avvisato/.test(last(s, P.anna)), 'dopo due messaggi non capiti passa all\'operatrice');
 
 console.log('\n8) Nessuna sovrapposizione e rispetto delle disponibilità');
 s = fresh(); for (const p of [P.chiara, P.anna, P.silvia]) await talk(s, p, ['vorrei un refill one to one martedì mattina', '1'], false);

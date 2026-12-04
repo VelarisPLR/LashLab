@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlab-seven.vercel.app'   # da sostituire con il dominio definitivo
 INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
-V = '3'                                     # versione di css/js per la cache
+V = '4'                                     # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
 TEL_SHOW, TEL, WA = '351 758 1911', '+393517581911', '393517581911'
@@ -54,6 +54,7 @@ SERVICES = [
 <li><strong>Volume</strong>: più extension leggere per ciglio, per uno sguardo più pieno e incorniciato. Anche in versione soft, adatta a ogni occasione.</li>
 <li><strong>Effetto wet</strong>: ciglia definite e lucide, un’alternativa naturale al one to one.</li>
 <li><strong>Effetto foxy</strong>: lunghezze che crescono verso l’esterno per allungare l’occhio.</li></ul>
+<p>Su richiesta si possono aggiungere <strong>ciglia colorate, glitter o un brillante</strong>.</p>
 <p>La <strong>curvatura</strong> viene scelta in base all’occhio: ogni occhio ha il suo effetto.</p>
 <h2>Come si svolge l’appuntamento</h2>
 <p>Si comincia con una breve consulenza su forma dell’occhio, ciglia naturali e risultato desiderato. L’applicazione si svolge da sdraiata e a occhi chiusi. Al termine ricevi le indicazioni per la cura a casa e per il refill.</p>''',
@@ -120,12 +121,28 @@ SERVICES = [
 ]
 FAQ = [
  ('Dove si trova LashLab?', f'In {STREET} a {CITY} ({PROV}), in Valle Sabbia, a pochi minuti da Gavardo e Salò.'),
+ ('Quanto costano le extension ciglia?', 'La prima applicazione costa 70 € per il One to One, 80 € per il Volume e 90 € per lo Special; i refill vanno da 35 a 50 €. Il listino completo è nella pagina Trattamenti.'),
  ('Come si prenota?', 'Su appuntamento, scrivendo su WhatsApp o chiamando il ' + TEL_SHOW + '. Dalla pagina Contatti puoi preparare il messaggio indicando trattamento e preferenze.'),
  ('Le extension rovinano le ciglia naturali?', 'No, se vengono applicate da professioniste preparate e con prodotti di qualità.'),
  ('Extension o laminazione?', 'La laminazione valorizza le tue ciglia naturali senza aggiungerne; le extension aggiungono lunghezza e volume. In consulenza ti consigliamo la scelta più adatta.'),
  ('Si possono fare due trattamenti nella stessa seduta?', 'Sì, ad esempio laminazione sopracciglia ed extension ciglia.'),
  ('Ho pelle o occhi sensibili: posso fare i trattamenti?', 'Segnalalo quando prenoti: valutiamo insieme il trattamento e i prodotti più adatti.'),
 ]
+PRICES = {
+ 'extension-ciglia': [('Extension ciglia', [('Prima applicazione One to One', 70), ('Prima applicazione Volume', 80), ('Prima applicazione Special', 90), ('Refill One to One', 35), ('Refill Volume', 45), ('Refill Special', 50)]),
+                      ('Applicazioni extra', [('Ciglia colorate', 5), ('Ciglia glitter', 5), ('Brillante', 5)])],
+ 'laminazione': [('Sopracciglia', [('Laminazione sopracciglia', 45)])],
+ 'henne-sopracciglia': [('Sopracciglia', [('Progettazione sopracciglia + henné', 60), ('Refill henné', 40), ('Epilazione sopracciglia', 5)])],
+}
+def price_html(slug, h='h2'):
+    if slug not in PRICES: return ''
+    out = ''
+    for title, rows in PRICES[slug]:
+        out += f'<table class="prices"><caption>{title}</caption><tbody>' + ''.join(f'<tr><th scope="row">{n}</th><td>€ {p}</td></tr>' for n, p in rows) + '</tbody></table>'
+    return out
+def price_ld(slug, path):
+    return [{'@type': 'Offer', 'name': n, 'price': f'{p}.00', 'priceCurrency': 'EUR', 'url': f'{BASE}{path}'} for _, rows in PRICES.get(slug, []) for n, p in rows]
+
 NAV = [('/trattamenti/', 'Trattamenti'), ('/lo-studio/', 'Lo studio'), ('/faq/', 'Domande'), ('/contatti/', 'Contatti')]
 
 # ---------- dati strutturati ----------
@@ -291,7 +308,7 @@ def build_pages():
     page('/trattamenti/', 'Trattamenti di Bellezza a Villanuova sul Clisi | LashLab',
          'Tutti i trattamenti LashLab a Villanuova sul Clisi: extension ciglia, laminazione, henné sopracciglia, microneedling, trucco permanente, unghie.',
          phero([('/trattamenti/', 'Trattamenti')], 'I trattamenti LashLab', 'Ciglia, sopracciglia, viso, mani: scegli il trattamento e scopri come lavoriamo.') +
-         f'<section class="band"><div class="wrap">{cards(SERVICES)}</div></section>' + cta_band(), crumbs=[('/trattamenti/', 'Trattamenti')])
+         f'<section class="band"><div class="wrap">{cards(SERVICES)}</div></section>' + '<section class="band alt" id="listino"><div class="wrap narrow"><h2>Listino prezzi</h2>' + ''.join(price_html(k) for k in PRICES) + '<p class="note">Per gli altri trattamenti il prezzo viene indicato in consulenza.</p></div></section>' + cta_band(), crumbs=[('/trattamenti/', 'Trattamenti')])
 
     # SERVIZI
     for s in SERVICES:
@@ -305,10 +322,12 @@ def build_pages():
   <div class="prose">{s['body']}<p style="margin-top:28px"><a class="btn fill" href="/contatti/?t={s['name'].replace(' ', '%20')}#prenota">Prenota {s['name'].lower()}</a></p></div>
 </div></section>
 {care}
+{f'<section class="band" id="prezzi"><div class="wrap narrow"><h2>Prezzi</h2>{price_html(s["slug"])}</div></section>' if s['slug'] in PRICES else ''}
 <section class="band alt"><div class="wrap"><h2 style="text-align:center">Domande su {s['name'].lower()}</h2>{faq_html(s['faq'])}</div></section>
 <section class="band"><div class="wrap"><div class="head"><h2>Altri trattamenti</h2><p><a href="/trattamenti/">Vedi tutti i trattamenti</a></p></div>{cards(others)}</div></section>
 {cta_band()}'''
         svc_ld = {'@type': 'Service', '@id': f'{BASE}{path}#servizio', 'name': s['name'], 'description': s['short'], 'url': f'{BASE}{path}', 'provider': {'@id': f'{BASE}/#lashlab'}, 'areaServed': SALON['areaServed'], 'image': f"{BASE}/img/{s['img']}-800.webp"}
+        if s['slug'] in PRICES: svc_ld['offers'] = price_ld(s['slug'], path)
         page(path, s['title'], s['desc'], body, crumbs=crumbs, extra_ld=[svc_ld, faq_ld(s['faq'])])
 
     # STUDIO

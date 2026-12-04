@@ -168,3 +168,11 @@ footer.foot{background:var(--esp);color:#cdb79e}
 .legal{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font-size:14px;border-top:1px solid #3a2c20}
 @media(max-width:860px){.fin{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
+
+/* listino */
+.narrow{max-width:760px}
+.prices{width:100%;border-collapse:collapse;margin:26px 0 8px}
+.prices caption{text-align:left;font:500 26px/1.2 var(--serif);padding-bottom:10px;border-bottom:1px solid var(--gold2)}
+.prices th{text-align:left;font-weight:400;padding:14px 12px 14px 0}
+.prices td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500;padding:14px 0}
+.prices tr+tr th,.prices tr+tr td{border-top:1px solid var(--line)}

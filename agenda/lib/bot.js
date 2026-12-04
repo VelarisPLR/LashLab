@@ -188,7 +188,7 @@ export async function handle(state, phone, text, auth) {
   // Dopo il passaggio all'operatrice il chatbot tace su questa chat finché la cliente non torna a parlare di appuntamenti.
   const muted = state.muted || (state.muted = {});
   if (muted[phone] && c.step === 'idle') {
-    if (!(['book', 'move', 'cancel', 'price', 'where', 'human'].includes(r.intent) || r.service || r.cat || r.usual)) return;
+    if (!(['book', 'move', 'cancel', 'price', 'where'].includes(r.intent) || r.service || r.cat || r.usual)) return;
     delete muted[phone];
   }
   if (r.intent === 'price') return say(state, phone, 'Listino:\n' + state.services.filter(s => s.price).map(s => `${s.name}: ${s.price} €`).join('\n') + '\nPer gli altri trattamenti il prezzo viene indicato in consulenza.');

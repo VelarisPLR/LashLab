@@ -7,7 +7,7 @@ const WD = { domenica: 0, lunedi: 1, martedi: 2, mercoledi: 3, giovedi: 4, vener
 const MO = { gennaio: 1, febbraio: 2, marzo: 3, aprile: 4, maggio: 5, giugno: 6, luglio: 7, agosto: 8, settembre: 9, ottobre: 10, novembre: 11, dicembre: 12 };
 const hm = (h, m) => Number(h) * 60 + Number(m || 0);
 
-export function empty() { return { intent: 'unknown', service: null, cat: null, kind: null, type: null, date: null, band: null, from: null, to: null, time: null, choice: null, name: null }; }
+export function empty() { return { intent: 'unknown', service: null, cat: null, kind: null, type: null, date: null, dateFrom: null, band: null, from: null, to: null, time: null, choice: null, name: null }; }
 
 export function parseRules(text, today) {
   const t = norm(text), r = empty();
@@ -48,6 +48,8 @@ export function parseRules(text, today) {
   else if ((m = t.match(/\b(\d{1,2})[\/\-](\d{1,2})\b/))) r.date = ymd(today, Number(m[2]), Number(m[1]));
   else if ((m = t.match(/\bil (\d{1,2})\b(?! ?[:.]\d)/))) { const d = Number(m[1]); let [y, mo] = today.split('-').map(Number); if (d < Number(today.slice(8))) mo++; r.date = ymd(today, mo > 12 ? 1 : mo, d); }
 
+  if (!r.date && /settimana prossima|prossima settimana/.test(t)) r.dateFrom = addDays(today, ((8 - weekday(today)) % 7) || 7);
+  else if (!r.date && /questa settimana|in settimana/.test(t)) r.dateFrom = today;
   // orario
   if ((m = t.match(/(dopo le|dalle|non prima delle) (\d{1,2})(?:[:.](\d{2}))?/))) r.from = hm(m[2], m[3]);
   if ((m = t.match(/(prima delle|entro le|fino alle|non oltre le) (\d{1,2})(?:[:.](\d{2}))?/))) r.to = hm(m[2], m[3]);
@@ -64,7 +66,7 @@ export function parseRules(text, today) {
 const cap = s => s.split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
 function ymd(today, mo, d) { let y = Number(today.slice(0, 4)); const c = `${y}-${pad(mo)}-${pad(d)}`; return c < today ? `${y + 1}-${pad(mo)}-${pad(d)}` : c; }
 export const asName = text => { const w = text.trim().replace(/[^A-Za-zÀ-ÿ\s]/g, '').split(/\s+/).filter(Boolean).slice(0, 2); return w.length ? cap(w.join(' ')) : null; };
-export const hasInfo = r => r.intent !== 'unknown' || r.service || r.cat || r.date || r.band || r.from != null || r.to != null || r.time != null || r.choice || r.name;
+export const hasInfo = r => r.intent !== 'unknown' || r.service || r.cat || r.date || r.dateFrom || r.band || r.from != null || r.to != null || r.time != null || r.choice || r.name;
 
 // --- modello AI (opzionale): stessi campi, restituiti come JSON ---
 export async function parseAI(text, ctx, auth) {
@@ -74,7 +76,7 @@ intent: uno tra book, move, cancel, yes, no, none, price, where, human, greet, u
 service: id del trattamento o null. Trattamenti: ${ctx.services}
 cat: "ext" se parla di extension ciglia senza che il trattamento sia determinabile, "brow" per sopracciglia generiche, altrimenti null
 kind: "pa" prima applicazione, "re" refill, o null; type: "oto", "vol", "spe" o null
-date: data richiesta in formato YYYY-MM-DD o null; band: "am", "pm" o null
+date: giorno preciso richiesto in formato YYYY-MM-DD o null; dateFrom: primo giorno utile YYYY-MM-DD se indica un periodo (es. "la settimana prossima" = il lunedì successivo) o null; band: "am", "pm" o null
 from, to, time: minuti dalla mezzanotte (es. 15:30 = 930) per "dopo le", "prima delle", "alle", o null
 choice: 1, 2 o 3 se sceglie una delle opzioni numerate, altrimenti null
 name: nome proprio della cliente se lo dice, altrimenti null
@@ -90,6 +92,7 @@ Contesto della conversazione: ${ctx.step}${ctx.options ? '. Opzioni proposte: ' 
     if (ok.has(j.service)) r.service = j.service;
     if (['ext', 'brow'].includes(j.cat)) r.cat = j.cat; if (['pa', 're'].includes(j.kind)) r.kind = j.kind; if (['oto', 'vol', 'spe'].includes(j.type)) r.type = j.type;
     if (/^\d{4}-\d{2}-\d{2}$/.test(j.date || '') && j.date >= ctx.today) r.date = j.date;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(j.dateFrom || '') && j.dateFrom >= ctx.today) r.dateFrom = j.dateFrom;
     if (['am', 'pm'].includes(j.band)) r.band = j.band;
     for (const k of ['from', 'to', 'time']) if (Number.isFinite(j[k]) && j[k] >= 0 && j[k] < 1440) r[k] = Math.round(j[k]);
     if ([1, 2, 3].includes(j.choice)) r.choice = j.choice;

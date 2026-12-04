@@ -56,7 +56,7 @@ export function search(state, opId, min, pref = {}, exceptId) {
   for (let i = 0; i <= HORIZON; i++) {
     const date = addDays(n.date, i);
     for (const s of freeStarts(state, opId, date, min, exceptId)) {
-      const okDate = !pref.date || pref.date === date;
+      const okDate = (!pref.date || pref.date === date) && (!pref.dateFrom || date >= pref.dateFrom);
       const okBand = !pref.band || (pref.band === 'am') === (s < 13 * 60);
       const okFrom = pref.from == null || s >= pref.from, okTo = pref.to == null || s + min <= pref.to || s <= pref.to - 30;
       const item = { op: opId, date, start: s, min };

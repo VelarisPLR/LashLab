@@ -6,7 +6,7 @@ const ADDRESS = 'Via Bruno Corti 13, Villanuova sul Clisi (BS)';
 const say = (state, phone, text, who = 'bot') => { (state.chats[phone] = state.chats[phone] || []).push({ who, text, at: state.clock || new Date().toISOString() }); };
 const convo = (state, phone) => (state.convo[phone] = state.convo[phone] || { step: 'idle', data: {}, fails: 0 });
 const reset = (state, phone) => { state.convo[phone] = { step: 'idle', data: {}, fails: 0 }; };
-const prefOf = r => { const p = {}; for (const k of ['date', 'band', 'from', 'to', 'time']) if (r[k] != null) p[k] = r[k]; return p; };
+const prefOf = r => { const p = {}; for (const k of ['date', 'dateFrom', 'band', 'from', 'to', 'time']) if (r[k] != null) p[k] = r[k]; return p; };
 const hasPref = r => Object.keys(prefOf(r)).length > 0;
 const ANY = /indifferen|qualsiasi|quando (volete|vuoi|c e posto|avete)|non ho preferenz|va bene tutto|prima possibile|appena possibile/;
 const who = (state, phone) => state.clients[phone];
@@ -16,7 +16,7 @@ const sName = (state, id) => C.svc(state, id).name;
 // ---------- comprensione ----------
 async function understand(state, phone, text, auth) {
   const n = C.now(state), c = convo(state, phone), r = parseRules(text, n.date);
-  const expectsChoice = c.step === 'pick' && !r.choice && r.time == null && !r.date && !r.band && r.from == null && !['none', 'no', 'cancel', 'yes'].includes(r.intent);
+  const expectsChoice = c.step === 'pick' && !r.choice && r.time == null && !r.date && !r.dateFrom && !r.band && r.from == null && !['none', 'no', 'cancel', 'yes'].includes(r.intent);
   const expectsName = ['n_name'].includes(c.step);
   const weak = !hasInfo(r) || expectsChoice || (r.intent === 'unknown' && c.step === 'idle');
   if (!auth || expectsName || !weak) return r;

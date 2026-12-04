@@ -8,7 +8,7 @@ export async function load() {
   if (!useBlob()) return (mem = mem || seed());
   const { get } = await import('@vercel/blob');
   try {
-    const f = await get(PATH, { access: 'private' });
+    const f = await get(PATH, { access: 'private', useCache: false });   // legge sempre l'ultima versione scritta
     if (f && f.stream) return JSON.parse(await new Response(f.stream).text());
   } catch (e) { if (!/not.?found|404/i.test(String(e))) console.warn('blob get', String(e).slice(0, 200)); }
   const s = seed(); await save(s); return s;

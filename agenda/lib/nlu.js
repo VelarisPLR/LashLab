@@ -87,10 +87,12 @@ Contesto della conversazione: ${ctx.step}${ctx.options ? '. Opzioni proposte: ' 
   try {
     const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: process.env.AI_MODEL || 'anthropic/claude-haiku-5.5', temperature: 0, max_tokens: 300, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }] }) });
+      body: JSON.stringify({ model: process.env.AI_MODEL || 'anthropic/claude-haiku-5.5', temperature: 0, max_tokens: 2000, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }] }) });
     if (!res.ok) { const msg = (await res.text()).slice(0, 200); aiLast = /credit card|customer_verification/.test(msg) ? 'card' : 'error'; console.warn('AI gateway', res.status, msg); return null; }
     aiLast = 'ok';
-    const out = (await res.json()).choices?.[0]?.message?.content || '', j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+    const raw = await res.json(), mc = raw.choices?.[0]?.message?.content, out = Array.isArray(mc) ? mc.map(p => p.text || '').join('') : String(mc || '');
+    if (!out.includes('{')) { aiLast = 'error'; console.warn('AI gateway risposta senza JSON', JSON.stringify(raw).slice(0, 600)); return null; }
+    const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
     const r = empty(), ok = new Set(ctx.serviceIds);
     if (['book', 'move', 'cancel', 'yes', 'no', 'none', 'price', 'where', 'human', 'greet', 'unknown'].includes(j.intent)) r.intent = j.intent;
     if (ok.has(j.service)) r.service = j.service;

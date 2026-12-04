@@ -185,6 +185,12 @@ export function opCancel(state, a) {
 export async function handle(state, phone, text, auth) {
   say(state, phone, text, 'cli');
   const r = await understand(state, phone, text, auth), c = convo(state, phone), cl = who(state, phone);
+  // Dopo il passaggio all'operatrice il chatbot tace su questa chat finché la cliente non torna a parlare di appuntamenti.
+  const muted = state.muted || (state.muted = {});
+  if (muted[phone] && c.step === 'idle') {
+    if (!(['book', 'move', 'cancel', 'price', 'where', 'human'].includes(r.intent) || r.service || r.cat || r.usual)) return;
+    delete muted[phone];
+  }
   if (r.intent === 'price') return say(state, phone, 'Listino:\n' + state.services.filter(s => s.price).map(s => `${s.name}: ${s.price} €`).join('\n') + '\nPer gli altri trattamenti il prezzo viene indicato in consulenza.');
   if (r.intent === 'where') return say(state, phone, `Siamo in ${ADDRESS}. Riceviamo su appuntamento.`);
   if (r.intent === 'human') { if (cl) C.notice(state, cl.op, `${cl.name} chiede di essere ricontattata.`); else state.ops.forEach(o => C.notice(state, o.id, `Il numero ${phone} chiede di parlare con un’operatrice.`)); return say(state, phone, 'Va bene, avviso le operatrici: ti rispondono loro appena possibile.'); }
@@ -230,6 +236,6 @@ export async function handle(state, phone, text, auth) {
   if (r.intent === 'cancel') return startCancel(state, phone);
   const a = C.nextAppt(state, phone);
   if (r.intent === 'greet' || r.intent === 'yes') return say(state, phone, `Ciao ${cl.name}! ${a ? `Il tuo prossimo appuntamento è ${C.fmtWhen(a.date, a.start)} con ${opName(state, a.op)} (${sName(state, a.service)}). ` : ''}Posso prenotare, spostare o annullare un appuntamento: dimmi pure.`);
-  if (++c.fails >= 2) { c.fails = 0; C.notice(state, cl.op, `${cl.name} ha scritto un messaggio che il sistema non ha capito: “${text.slice(0, 80)}”.`); return say(state, phone, `Non sono sicura di aver capito: ti faccio rispondere da ${opName(state, cl.op)}.`); }
+  if (++c.fails >= 2) { c.fails = 0; muted[phone] = true; C.notice(state, cl.op, `${cl.name} ha scritto messaggi che il sistema non ha capito: “${text.slice(0, 80)}”. Il chatbot resta in silenzio su questa chat finché non chiede di un appuntamento.`); return say(state, phone, `Non sono sicura di aver capito: ti faccio rispondere da ${opName(state, cl.op)}.`); }
   say(state, phone, 'Posso aiutarti a prenotare, spostare o annullare un appuntamento, o darti prezzi e indirizzo. Cosa ti serve?');
 }

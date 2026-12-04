@@ -62,6 +62,14 @@ for (const x of act) { for (const y of act) if (x !== y && x.op === y.op && x.da
 ok(!clash, 'nessun appuntamento sovrapposto'); ok(!out, 'tutti gli appuntamenti dentro gli orari di servizio');
 ok(!C.availOf(s, 'erodita', '2026-12-07').length && !act.some(x => x.op === 'erodita' && x.date === '2026-12-07'), 'nessuna prenotazione quando l\'operatrice non è in servizio');
 
+console.log('\n7b) Fuori tema insistito: un solo avviso, poi silenzio, poi ripresa');
+s = fresh(); await talk(s, P.silvia, ['che tempo fa oggi?', 'sai la ricetta della carbonara?'], false);
+{ const n0 = s.notices.length, m0 = s.chats[P.silvia].filter(x => x.who === 'bot').length;
+  await talk(s, P.silvia, ['raccontami una barzelletta', 'ma sei un robot?', 'uffa'], false);
+  ok(s.notices.length === n0 && s.chats[P.silvia].filter(x => x.who === 'bot').length === m0, 'dopo il passaggio all’operatrice: nessun altro avviso e nessuna risposta');
+  await talk(s, P.silvia, ['vorrei spostare il mio appuntamento'], false);
+  ok(s.chats[P.silvia].filter(x => x.who === 'bot').length === m0 + 1 && !s.muted[P.silvia], 'se torna a parlare di appuntamenti il chatbot riprende'); }
+
 console.log('\n8a) Orario preciso: libero si prenota subito, occupato lo dice');
 s = fresh(); await talk(s, P.anna, ['vorrei un refill one to one martedì alle 10']);
 ok(/non c’è disponibilità/.test(last(s, P.anna)) && /martedì 8 dicembre alle 10:00/.test(last(s, P.anna)), 'martedì alle 10 è di Chiara: risponde che non c’è disponibilità e propone i più vicini');

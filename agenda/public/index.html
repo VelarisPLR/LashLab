@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LashLab Agenda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f8f0e5,#140d09);--panel:light-dark(#fffaf2,#1f1610);--band:light-dark(#f0e1cc,#281c14);--ink:light-dark(#1f1712,#f6ead9);--soft:light-dark(#5f4a3b,#cdb79e);--line:light-dark(#e3cfb3,#3a2c20);--gold:#d1a619;--gl:#f8eab0;--esp:#160e09;--ok:light-dark(#2f6b3f,#8fd3a0);--warn:light-dark(#8f4318,#f0a160)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.1;margin:0}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{font-size:13px;color:var(--soft);margin:0}
+.pill{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent}
+.pill.gold{background:linear-gradient(120deg,var(--gl),var(--gold));color:#1f1712;border-color:transparent;font-weight:500}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.top{background:var(--esp);color:#f6ead9;padding:16px max(4vw,14px)}
+.top .in{max-width:1280px;margin:0 auto;display:grid;gap:10px}
+.top h1{font-size:clamp(26px,3.6vw,36px)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .pill{border-color:#6b5544;color:#f6ead9}.bar .pill.gold{color:#1f1712}
+.tag{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid #6b5544;color:#d9c5ad}
+.tag.on{border-color:var(--gold);color:var(--gl)}
+#err{color:#ffb4a0;font-size:14px;min-height:0}
+.tabs{display:none;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:48px;border:0;background:transparent;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{border-bottom-color:var(--gold);font-weight:500}
+.dot{display:none;width:9px;height:9px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:middle}.dot.on{display:inline-block}
+.work{max-width:1280px;margin:0 auto;padding:18px max(4vw,14px) 48px;display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.tabs{display:flex}.work{grid-template-columns:1fr}.work>[hidden]{display:none}}
+@media(min-width:901px){.work>[hidden]{display:block}#pChat{position:sticky;top:14px}}
+.phone{background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto auto;height:min(82svh,720px)}
+.ph-head{background:var(--esp);color:#f6ead9;padding:12px 14px;display:grid;gap:8px}
+.ph-head label{font-size:13px;color:#cdb79e;display:grid;gap:4px}
+.ph-head select{min-height:44px;border-radius:10px;border:1px solid #6b5544;background:#241810;color:#f6ead9;padding:0 10px;width:100%}
+.msgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--band)}
+.m{max-width:86%;padding:9px 13px;border-radius:16px;white-space:pre-line;overflow-wrap:anywhere}
+.m.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m.cli{align-self:flex-end;background:var(--esp);color:#f6ead9;border-bottom-right-radius:4px}
+.hint{align-self:center;font-size:13px;color:var(--soft);text-align:center;padding:20px 10px}
+.sugg{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
+.sugg button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--soft)}
+.send{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.send input{flex:1;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
+.ops{display:grid;gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.box h2{font-size:24px;margin-bottom:4px}
+.who{display:flex;gap:8px;flex-wrap:wrap}
+.rq{border:1px solid var(--warn);border-radius:12px;padding:12px;display:grid;gap:8px;margin-top:10px}
+.rq.done{border-color:var(--line);color:var(--soft)}
+.nt{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.nt:last-child{border:0}
+.empty{color:var(--soft);margin:8px 0 0}
+.days{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+.days button{flex:none;min-width:64px;min-height:56px;border-radius:12px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;line-height:1.15;padding:4px 8px}
+.days button small{color:var(--soft);font-size:12px}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.days button[aria-pressed=true] small{color:inherit}
+.days button.off{opacity:.55}
+.av{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+.sl{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:start;border-bottom:1px solid var(--line);padding:5px 0;min-height:46px}
+.sl time{font-variant-numeric:tabular-nums;color:var(--soft);padding-top:8px}
+.free{justify-self:start;min-height:36px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--soft)}
+.blk{min-height:36px;width:100%;text-align:left;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--soft);background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 60%,transparent) 8px 9px)}
+.bk{border-radius:10px;padding:9px 12px;background:var(--band);border-left:3px solid var(--gold);display:grid;gap:2px}
+.bk.ok{border-left-color:var(--ok)}.bk.mv{border-left-color:var(--warn)}
+.bk small{color:var(--soft)}.st{font-size:13px;font-weight:500}.st.ok{color:var(--ok)}.st.wait{color:var(--warn)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:13px;color:var(--soft)}
+.month{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;margin-top:10px}
+.mrow{display:flex;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.mrow span{font-size:14px}
+.mrow button{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;color:var(--soft)}
+.mrow button[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 24%,transparent);border-color:var(--gold);color:var(--ink)}
+#ctl summary{color:#d9c5ad}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>LashLab · Agenda e assistente WhatsApp</h1>
+  <div class="bar">
+    <span class="tag" id="clock">…</span><span class="tag" id="tAi">AI</span><span class="tag" id="tSt">Archivio</span>
+  </div>
+  <details id="ctl"><summary>Comandi della simulazione</summary><div class="bar" style="margin:6px 0 10px">
+    <button class="pill" id="bDay" type="button">Avanza di un giorno</button>
+    <button class="pill gold" id="bRem" type="button">Invia i promemoria di domani</button>
+    <button class="pill" id="bReal" type="button">Torna all’ora reale</button>
+    <button class="pill" id="bReset" type="button">Azzera i dati di prova</button>
+  </div>
+  <p class="note" style="color:#bda88f">Ambiente di simulazione: i messaggi non partono su WhatsApp. Clienti e appuntamenti iniziali sono di esempio; durate dei trattamenti e orari di servizio sono provvisori.</p></details>
+  <div id="err" role="alert"></div>
+</div></header>
+<div class="tabs" role="tablist" aria-label="Vista">
+  <button role="tab" id="tChat" aria-selected="true">Cliente<span class="dot" id="dChat"></span></button>
+  <button role="tab" id="tOps" aria-selected="false">Operatrici<span class="dot" id="dOps"></span></button>
+</div>
+<main class="work">
+  <section id="pChat">
+    <div class="phone">
+      <div class="ph-head"><label for="who">Chi sta scrivendo al numero del centro<select id="who"></select></label></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="sugg" id="sugg"></div>
+      <form class="send" id="form"><input id="txt" autocomplete="off" maxlength="600" placeholder="Scrivi come farebbe la cliente…" aria-label="Messaggio della cliente"><button class="pill gold" type="submit">Invia</button></form>
+    </div>
+  </section>
+  <section id="pOps" hidden><div class="ops">
+    <div class="box"><h2>Operatrice</h2><p class="note">Ognuna vede solo la propria agenda e le proprie clienti.</p><div class="who" id="opsel" style="margin-top:10px"></div></div>
+    <div class="box"><h2>Nuove clienti da assegnare</h2><p class="note">Arrivano a tutte: chi decide di prenderla tocca “La prendo io”.</p><div id="req"></div></div>
+    <div class="box"><h2>Avvisi</h2><div id="ntc"></div></div>
+    <div class="box"><h2>Agenda</h2>
+      <div class="days" id="days"></div>
+      <h3 id="dayTitle" style="font-size:22px"></h3>
+      <div class="av" id="av"></div>
+      <div id="slots"></div>
+    </div>
+    <div class="box"><details><summary>Disponibilità del mese</summary><p class="note">Indica quando sei in servizio: il sistema propone alle clienti solo quegli orari. Se togli una fascia con appuntamenti, le clienti ricevono la richiesta di spostamento.</p><div class="month" id="month"></div></details></div>
+  </div></section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const pad=n=>String(n).padStart(2,'0'), ft=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const WD=['dom','lun','mar','mer','gio','ven','sab'], WDL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'], MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const dt=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,g))}, add=(d,n)=>{const t=dt(d);t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`};
+let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''};
+
+async function call(path,payload){
+  document.body.classList.add('busy');$('err').textContent='';
+  try{const r=await fetch('/api/'+path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:undefined);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);S=j;draw()}
+  catch(e){$('err').textContent='Errore: '+e.message}
+  finally{document.body.classList.remove('busy')}
+}
+const act=p=>call('action',p);
+const svc=id=>S.services.find(s=>s.id===id), opn=id=>S.ops.find(o=>o.id===id).name;
+
+function draw(){
+  if(!day||day<S.now.date)day=S.now.date;
+  $('clock').textContent='Ora del sistema: '+S.now.label+(S.now.simulated?' (simulata)':'');
+  $('tAi').textContent=S.ai?'AI attiva':'AI non attiva: solo regole';$('tAi').classList.toggle('on',S.ai);
+  $('tSt').textContent=S.storage==='blob'?'Dati salvati':'Dati temporanei';$('tSt').classList.toggle('on',S.storage==='blob');
+  /* chi scrive */
+  const w=$('who'),known=Object.entries(S.clients),extra=Object.keys(S.chats).filter(p=>!S.clients[p]);
+  if(!phone)phone=known[0][0];
+  w.innerHTML='';
+  known.forEach(([p,c])=>{const o=el('option',null,`${c.name} · cliente di ${opn(c.op)} · ${p}`);o.value=p;w.append(o)});
+  extra.forEach(p=>{const o=el('option',null,`Numero non ancora in rubrica · ${p}`);o.value=p;w.append(o)});
+  const nw=el('option',null,'Nuovo numero (cliente mai vista)');nw.value='new';w.append(nw);
+  if(![...w.options].some(o=>o.value===phone)){const o=el('option',null,`Nuovo numero · ${phone}`);o.value=phone;w.insertBefore(o,nw)}
+  w.value=phone;
+  /* chat */
+  const ms=$('msgs'),chat=S.chats[phone]||[];ms.innerHTML='';
+  if(!chat.length)ms.append(el('div','hint','Nessun messaggio. Scrivi qui sotto come farebbe la cliente, oppure tocca un esempio.'));
+  chat.forEach(m=>ms.append(el('div','m '+(m.who==='cli'?'cli':'bot'),m.text)));ms.scrollTop=ms.scrollHeight;
+  const total=Object.values(S.chats).reduce((n,c)=>n+c.filter(m=>m.who!=='cli').length,0);
+  if(total>seen.chat&&$('tChat').getAttribute('aria-selected')!=='true')$('dChat').classList.add('on');seen.chat=total;
+  const sig=S.requests.filter(r=>r.status==='open').length+'|'+S.notices.length+'|'+S.appts.length;
+  if(sig!==seen.ops&&seen.ops&&$('tOps').getAttribute('aria-selected')!=='true')$('dOps').classList.add('on');seen.ops=sig;
+  /* esempi */
+  const sg=$('sugg');sg.innerHTML='';
+  (S.clients[phone]?['Vorrei prenotare un refill volume giovedì pomeriggio','Devo spostare il mio appuntamento','Purtroppo non riesco a venire, devo annullare','Quanto costa?','1','Nessuno di questi']:['Buongiorno, vorrei fare le extension, è la prima volta','One to One','Mi chiamo Federica','Sabato mattina','1']).forEach(t=>{const b=el('button',null,t);b.type='button';b.addEventListener('click',()=>sendMsg(t));sg.append(b)});
+  /* operatrici */
+  const os=$('opsel');os.innerHTML='';S.ops.forEach(o=>{const b=el('button','pill',o.name);b.type='button';b.setAttribute('aria-pressed',o.id===op);b.addEventListener('click',()=>{op=o.id;draw()});os.append(b)});
+  const me=S.ops.find(o=>o.id===op);
+  const rq=$('req');rq.innerHTML='';const reqs=S.requests.slice(0,8);
+  if(!reqs.length)rq.append(el('p','empty','Nessuna richiesta.'));
+  reqs.forEach(r=>{const c=el('div','rq'+(r.status==='open'?'':' done')),p=r.pref||{},pr=[p.date&&long(p.date),p.band==='am'?'mattina':p.band==='pm'?'pomeriggio':null,p.from!=null&&'dopo le '+ft(p.from),p.to!=null&&'entro le '+ft(p.to),p.time!=null&&'verso le '+ft(p.time)].filter(Boolean).join(', ')||'nessuna preferenza';
+    c.append(el('b',null,`${r.name} · ${svc(r.service).name}`),el('div','note',`${r.phone} · preferenza: ${pr}`));
+    if(r.status!=='open')c.append(el('div','st ok','Presa in carico da '+opn(r.op)));
+    else if(!me.services.includes(r.service))c.append(el('div','note','Non è tra i trattamenti di '+me.name+'.'));
+    else{const b=el('button','pill gold','La prendo io · '+me.name);b.type='button';b.addEventListener('click',()=>act({type:'take',req:r.id,op}));c.append(b)}
+    rq.append(c)});
+  const nt=$('ntc');nt.innerHTML='';const mine=S.notices.filter(n=>n.op===op).slice(0,6);
+  if(!mine.length)nt.append(el('p','empty','Nessun avviso.'));mine.forEach(n=>nt.append(el('div','nt',n.text)));
+  /* giorni */
+  const ds=$('days');ds.innerHTML='';
+  for(let i=0;i<14;i++){const d=add(S.now.date,i),t=dt(d),n=S.appts.filter(a=>a.op===op&&a.date===d&&a.status!=='cancelled').length,on=((S.avail[op]||{})[d]||[]).length>0;
+    const b=el('button',on?'':'off');b.type='button';b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',long(d)+', '+n+' appuntamenti');b.append(el('span',null,WD[t.getUTCDay()]+' '+t.getUTCDate()),el('small',null,on?(n?n+' app.':'libero'):'chiuso'));b.addEventListener('click',()=>{day=d;draw()});ds.append(b)}
+  $('dayTitle').textContent=long(day)[0].toUpperCase()+long(day).slice(1);
+  const iv=(S.avail[op]||{})[day]||[],has=h=>iv.some(([f])=>h==='am'?f<780:f>=780);
+  const av=$('av');av.innerHTML='';av.append(el('span','note','In servizio:'));
+  [['am','Mattina'],['pm','Pomeriggio']].forEach(([h,l])=>{const b=el('button','pill',l);b.type='button';b.setAttribute('aria-pressed',has(h));b.addEventListener('click',()=>act({type:'half',op,date:day,half:h,on:!has(h)}));av.append(b)});
+  av.append(el('span','note',iv.length?iv.map(([f,t])=>ft(f)+'–'+ft(t)).join(' e '):'non in servizio'));
+  /* orari del giorno */
+  const sl=$('slots');sl.innerHTML='';
+  const ap=S.appts.filter(a=>a.op===op&&a.date===day&&a.status!=='cancelled'),bl=S.blocks.filter(b=>b.op===op&&b.date===day);
+  const lo=Math.min(...iv.map(x=>x[0]),...ap.map(a=>a.start),1440),hi=Math.max(...iv.map(x=>x[1]),...ap.map(a=>a.start+a.min),0);
+  if(hi<=lo)sl.append(el('p','empty','Giorno senza orari di servizio.'));
+  for(let m=lo;m<hi;m+=30){
+    const a=ap.find(x=>m>=x.start&&m<x.start+x.min);if(a&&m>a.start)continue;
+    const inServ=iv.some(([f,t])=>m>=f&&m+30<=t),b=bl.find(x=>m>=x.start&&m<x.start+x.min);
+    if(!a&&!inServ)continue;
+    const row=el('div','sl');row.append(el('time',null,ft(a?a.start:m)));
+    if(a){const c=S.clients[a.phone],k=el('div','bk'+(a.status==='confirmed'?' ok':a.status==='move'?' mv':''));
+      k.append(el('b',null,c?c.name:a.phone),el('small',null,`${svc(a.service).name} · ${ft(a.start)}–${ft(a.start+a.min)}`),el('span','st '+(a.status==='confirmed'?'ok':'wait'),a.status==='confirmed'?'Confermato':a.status==='move'?'Da spostare: chiesto alla cliente':'Prenotato, in attesa del promemoria'));
+      const ac=el('div','acts');
+      if(a.status!=='move'){const f=el('button',null,'Devo liberare questo orario');f.type='button';f.addEventListener('click',()=>act({type:'free',appt:a.id}));ac.append(f)}
+      const x=el('button',null,'Annulla e avvisa la cliente');x.type='button';x.addEventListener('click',()=>act({type:'cancel',appt:a.id}));ac.append(x);k.append(ac);row.append(k)}
+    else if(b){const x=el('button','blk','Bloccato');x.type='button';x.setAttribute('aria-label',ft(m)+' bloccato: libera');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
+    else{const x=el('button','free','Libero');x.type='button';x.setAttribute('aria-label',ft(m)+' libero: blocca');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
+    sl.append(row)}
+  /* mese */
+  const mo=$('month');mo.innerHTML='';
+  for(let i=0;i<28;i++){const d=add(S.now.date,i),x=(S.avail[op]||{})[d]||[],h=k=>x.some(([f])=>k==='am'?f<780:f>=780),r=el('div','mrow');r.append(el('span',null,long(d)));const g=el('div');g.style.display='flex';g.style.gap='4px';
+    [['am','Mattina'],['pm','Pomeriggio']].forEach(([k,l])=>{const b=el('button',null,l);b.type='button';b.setAttribute('aria-pressed',h(k));b.setAttribute('aria-label',`${long(d)}, ${l}`);b.addEventListener('click',()=>act({type:'half',op,date:d,half:k,on:!h(k)}));g.append(b)});r.append(g);mo.append(r)}
+}
+function sendMsg(t){t=t.trim();if(!t)return;$('txt').value='';call('message',{phone,text:t})}
+$('form').addEventListener('submit',e=>{e.preventDefault();sendMsg($('txt').value)});
+$('who').addEventListener('change',e=>{if(e.target.value==='new'){phone='+39 347 '+String(Math.floor(100+Math.random()*900))+' '+String(Math.floor(1000+Math.random()*9000))}else phone=e.target.value;draw()});
+$('bDay').addEventListener('click',()=>act({type:'tick',minutes:1440}));
+$('bRem').addEventListener('click',()=>act({type:'reminders'}));
+$('bReal').addEventListener('click',()=>act({type:'realtime'}));
+let armed=0;$('bReset').addEventListener('click',e=>{if(Date.now()-armed<4000){armed=0;e.target.textContent='Azzera i dati di prova';phone=null;day=null;act({type:'reset'})}else{armed=Date.now();e.target.textContent='Tocca di nuovo per confermare'}});
+function show(w){['Chat','Ops'].forEach(x=>{const on=x===w;$('t'+x).setAttribute('aria-selected',on);$('p'+x).hidden=!on;if(on)$('d'+x).classList.remove('on')})}
+$('tChat').addEventListener('click',()=>show('Chat'));$('tOps').addEventListener('click',()=>show('Ops'));
+if(innerWidth>900)$('ctl').open=true;
+call('state');
+}
+</script>
+</body>
+</html>

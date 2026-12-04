@@ -8,3 +8,7 @@ Sito statico a più pagine. `python3 build.py` rigenera `public/` (serve Pillow)
 - `public/` – sito pubblicato da Vercel
 
 In `build.py`: `BASE` è l'indirizzo canonico, `INDEXABLE` va messo a `True` solo sul dominio definitivo.
+
+## agenda/
+
+Sistema prenotazioni (progetto Vercel separato, cartella radice `agenda`): motore (`lib/core.js`), comprensione dei messaggi (`lib/nlu.js`), conversazione (`lib/bot.js`), funzioni `api/`, pannello e simulatore in `public/`. Prove: `node agenda/test/sim.mjs`.

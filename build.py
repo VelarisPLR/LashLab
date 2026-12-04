@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlab-seven.vercel.app'   # da sostituire con il dominio definitivo
 INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
-V = '5'                                     # versione di css/js per la cache
+V = '6'                                     # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
 TEL_SHOW, TEL, WA = '351 758 1911', '+393517581911', '393517581911'
@@ -142,10 +142,15 @@ def price_html(slug, h='h2'):
     for title, rows in PRICES[slug]:
         out += f'<table class="prices"><caption>{title}</caption><tbody>' + ''.join(f'<tr><th scope="row">{n}</th><td>€ {p}</td></tr>' for n, p in rows) + '</tbody></table>'
     return out
+def from_price(slug):
+    if slug not in PRICES: return ''
+    return f'<span class="from">da € {min(p for _, rows in PRICES[slug][:1] for _, p in rows)}</span>'
+def listino():
+    return ''.join(price_html(k) for k in PRICES) + '<p class="note">Per laminazione ciglia, microneedling, trucco permanente e unghie il prezzo viene indicato in consulenza.</p>'
 def price_ld(slug, path):
     return [{'@type': 'Offer', 'name': n, 'price': f'{p}.00', 'priceCurrency': 'EUR', 'url': f'{BASE}{path}'} for _, rows in PRICES.get(slug, []) for n, p in rows]
 
-NAV = [('/trattamenti/', 'Trattamenti'), ('/lo-studio/', 'Lo studio'), ('/faq/', 'Domande'), ('/contatti/', 'Contatti')]
+NAV = [('/trattamenti/', 'Trattamenti'), ('/prezzi/', 'Prezzi'), ('/lo-studio/', 'Lo studio'), ('/faq/', 'Domande'), ('/contatti/', 'Contatti')]
 
 # ---------- dati strutturati ----------
 SALON = {'@type': 'BeautySalon', '@id': f'{BASE}/#lashlab', 'name': NAME, 'url': f'{BASE}/', 'telephone': TEL,
@@ -212,7 +217,7 @@ def footer():
   <div><a class="logo" href="/">{img('logo', '', '44px')}LashLab</a>
     <address>{STREET}<br>{CAP} {CITY} ({PROV})<br><a href="tel:{TEL}">{TEL_SHOW}</a><br><a href="{IG}" rel="noopener">Instagram</a> · <a href="{MAPS}" rel="noopener">Indicazioni</a></address></div>
   <div><h2>Trattamenti</h2><ul>{sv}</ul></div>
-  <div><h2>Lo studio</h2><ul><li><a href="/lo-studio/">Lo studio</a></li><li><a href="/faq/">Domande frequenti</a></li><li><a href="/contatti/">Contatti e prenotazione</a></li><li><a href="/privacy/">Privacy</a></li></ul></div>
+  <div><h2>Lo studio</h2><ul><li><a href="/prezzi/">Prezzi</a></li><li><a href="/lo-studio/">Lo studio</a></li><li><a href="/faq/">Domande frequenti</a></li><li><a href="/contatti/">Contatti e prenotazione</a></li><li><a href="/privacy/">Privacy</a></li></ul></div>
 </div><div class="legal">© <span id="year">2026</span> LashLab · {CITY} ({PROV})</div></footer>
 </body></html>'''
 
@@ -223,7 +228,7 @@ def faq_ld(items):
     return {'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in items]}
 
 def cards(items):
-    return '<ul class="grid">' + ''.join(f'''<li class="rv"><a class="card" href="/{s['slug']}/"><div class="ph">{img(s['img'], s['alt'], '(max-width:700px) 92vw, 380px')}</div><div class="bd"><span class="tag">{s['tag']}</span><h3>{s['name']}</h3><p>{s['short']}</p><span class="more">Scopri il trattamento →</span></div></a></li>''' for s in items) + '</ul>'
+    return '<ul class="grid">' + ''.join(f'''<li class="rv"><a class="card" href="/{s['slug']}/"><div class="ph">{img(s['img'], s['alt'], '(max-width:700px) 92vw, 380px')}</div><div class="bd"><span class="tag">{s['tag']}</span><h3>{s['name']}</h3><p>{s['short']}</p>{from_price(s['slug'])}<span class="more">Scopri il trattamento →</span></div></a></li>''' for s in items) + '</ul>'
 
 def phero(crumbs, h1, lead, cta=True):
     c = '<nav aria-label="Percorso"><ol class="crumb"><li><a href="/">Home</a></li>' + ''.join(f'<li><a href="{u}">{n}</a></li>' for u, n in crumbs[:-1]) + f'<li aria-current="page">{crumbs[-1][1]}</li></ol></nav>'
@@ -282,6 +287,7 @@ def build_pages():
   <div class="head rv"><h2>I trattamenti</h2><p>Ogni trattamento parte da una consulenza: ascoltiamo cosa desideri e lo adattiamo a te.</p></div>
   {cards(SERVICES)}
 </div></section>
+<section class="band alt" id="prezzi"><div class="wrap narrow"><h2 class="rv">Prezzi</h2>{listino()}<p style="margin-top:22px"><a class="btn fill" href="/contatti/#prenota">Prenota il tuo appuntamento</a></p></div></section>
 <section class="quote" id="quote"><figure><span class="ql" id="ql" aria-hidden="true"></span><blockquote id="qtext" lang="en">My life may not be perfect, but my lashes are.</blockquote><figcaption>La frase sulla parete dello studio</figcaption></figure></section>
 <section class="band alt"><div class="wrap">
   <div class="head rv"><h2>Lavori reali</h2><p>Risultati realizzati in studio. Altri lavori sul nostro <a href="{IG}" rel="noopener">profilo Instagram</a>.</p></div>
@@ -310,7 +316,12 @@ def build_pages():
     page('/trattamenti/', 'Trattamenti di Bellezza a Villanuova sul Clisi | LashLab',
          'Tutti i trattamenti LashLab a Villanuova sul Clisi: extension ciglia, laminazione, henné sopracciglia, microneedling, trucco permanente, unghie.',
          phero([('/trattamenti/', 'Trattamenti')], 'I trattamenti LashLab', 'Ciglia, sopracciglia, viso, mani: scegli il trattamento e scopri come lavoriamo.') +
-         f'<section class="band"><div class="wrap">{cards(SERVICES)}</div></section>' + '<section class="band alt" id="listino"><div class="wrap narrow"><h2>Listino prezzi</h2>' + ''.join(price_html(k) for k in PRICES) + '<p class="note">Per gli altri trattamenti il prezzo viene indicato in consulenza.</p></div></section>' + cta_band(), crumbs=[('/trattamenti/', 'Trattamenti')])
+         f'<section class="band"><div class="wrap">{cards(SERVICES)}</div></section>' + '<section class="band alt" id="listino"><div class="wrap narrow"><h2>Listino prezzi</h2>' + listino() + '</div></section>' + cta_band(), crumbs=[('/trattamenti/', 'Trattamenti')])
+
+    # PREZZI
+    page('/prezzi/', 'Prezzi e Listino | LashLab Villanuova sul Clisi',
+         'Listino prezzi LashLab a Villanuova sul Clisi: extension ciglia da 70 €, refill da 35 €, laminazione sopracciglia 45 €, henné sopracciglia 60 €.',
+         phero([('/prezzi/', 'Prezzi')], 'Prezzi', 'Il listino dei trattamenti LashLab.') + f'<section class="band"><div class="wrap narrow">{listino()}</div></section>' + cta_band(), crumbs=[('/prezzi/', 'Prezzi')])
 
     # SERVIZI
     for s in SERVICES:

@@ -178,3 +178,5 @@ footer.foot{background:var(--esp);color:#cdb79e}
 .prices tr+tr th,.prices tr+tr td{border-top:1px solid var(--line)}
 
 .real{margin:22px 0 0}.real figcaption{font-size:14px;color:var(--soft);margin-top:10px}
+.from{font:500 20px/1.2 var(--serif);color:var(--ink);margin-top:6px}
+@media(max-width:1000px) and (min-width:861px){.nav nav{gap:16px}}

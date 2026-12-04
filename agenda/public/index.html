@@ -92,6 +92,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .stp b{min-width:18px;text-align:center;font-weight:500}
 .ns{color:var(--warn);font-weight:500}
 .imp textarea{min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace}
+.man{display:grid;gap:8px;margin-top:10px}.man label{display:grid;gap:4px;font-size:14px}
+.man select,.man input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:0 12px;width:100%;font-size:16px}
+.man .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
 </style>
 </head>
@@ -134,6 +137,13 @@ body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
       <h3 id="dayTitle" style="font-size:22px"></h3>
       <div class="av" id="av"></div>
       <div id="slots"></div>
+      <details id="addBox" style="margin-top:14px"><summary>Aggiungi un appuntamento a mano</summary>
+        <form class="man" id="addForm"><p class="note">La cliente riceve subito un messaggio con giorno e orario. Puoi fissare anche fuori dai tuoi orari di servizio, ma non sopra un altro appuntamento.</p>
+          <label>Cliente<select id="addCl"></select></label>
+          <div class="two" id="addNew" hidden><label>Nome<input id="addName" autocomplete="off"></label><label>Telefono<input id="addPhone" type="tel" autocomplete="off"></label></div>
+          <label>Trattamento<select id="addSvc"></select></label>
+          <div class="two"><label>Giorno<input id="addDate" type="date" required></label><label>Orario<select id="addTime"></select></label></div>
+          <button class="pill gold" type="submit">Aggiungi e avvisa la cliente</button></form></details>
     </div>
     <div class="box"><h2>Clienti</h2><p class="note">Cinque caratteristiche per cliente. Storica, flessibilità ai cambi e mancate presenze si correggono qui; fascia preferita e trattamento abituale li impara il sistema dalle prenotazioni.</p><div id="clients"></div>
       <details class="imp"><summary>Carica un elenco di clienti</summary><p class="note">Una cliente per riga: nome; telefono; storica sì o no. Vengono assegnate all’operatrice selezionata.</p><textarea id="impTxt" placeholder="Maria Rossi; 333 1234567; sì" aria-label="Elenco clienti"></textarea><p style="margin:8px 0 0"><button class="pill" id="impBtn" type="button">Carica elenco</button></p></details></div>
@@ -147,7 +157,8 @@ const pad=n=>String(n).padStart(2,'0'), ft=m=>pad(Math.floor(m/60))+':'+pad(m%60
 const WD=['dom','lun','mar','mer','gio','ven','sab'], WDL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'], MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const dt=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,g))}, add=(d,n)=>{const t=dt(d);t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
 const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`};
-let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''}, code='';
+let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''}, code='', moving=null, addKey='';
+const times=(sel,val)=>{sel.innerHTML='';for(let m=420;m<=1260;m+=30){const o=el('option',null,ft(m));o.value=m;if(m===val)o.selected=true;sel.append(o)}};
 try{code=localStorage.getItem('ll-code')||''}catch(e){}
 
 async function call(path,payload){
@@ -223,10 +234,21 @@ function draw(){
       if(a.status!=='move'){const f=el('button',null,'Devo liberare questo orario');f.type='button';f.addEventListener('click',()=>act({type:'free',appt:a.id}));ac.append(f)}
       if(a.date<=S.now.date){const ns=el('button',null,'Non si è presentata');ns.type='button';ns.addEventListener('click',()=>act({type:'noshow',appt:a.id}));ac.append(ns)}
       if(c&&c.noShow>0)k.insertBefore(el('span','st wait',`Mancate presenze: ${c.noShow} · riceve due promemoria`),ac);
-      const x=el('button',null,'Annulla e avvisa la cliente');x.type='button';x.addEventListener('click',()=>act({type:'cancel',appt:a.id}));ac.append(x);k.append(ac);row.append(k)}
+      const mv=el('button',null,'Sposta a mano');mv.type='button';mv.setAttribute('aria-expanded',moving===a.id);mv.addEventListener('click',()=>{moving=moving===a.id?null:a.id;draw()});ac.append(mv);
+      const x=el('button',null,'Annulla e avvisa la cliente');x.type='button';x.addEventListener('click',()=>act({type:'cancel',appt:a.id}));ac.append(x);k.append(ac);
+      if(moving===a.id){const f=el('form','man'),two=el('div','two'),l1=el('label',null,'Nuovo giorno'),d=el('input'),l2=el('label',null,'Nuovo orario'),t=el('select'),go=el('button','pill gold','Sposta e avvisa la cliente');
+        d.type='date';d.required=true;d.min=S.now.date;d.value=a.date;times(t,a.start);l1.append(d);l2.append(t);two.append(l1,l2);go.type='submit';f.append(two,go);
+        f.addEventListener('submit',async e=>{e.preventDefault();const id=a.id;moving=null;await act({type:'moveappt',appt:id,date:d.value,start:+t.value})});k.append(f)}
+      row.append(k)}
     else if(b){const x=el('button','blk','Bloccato');x.type='button';x.setAttribute('aria-label',ft(m)+' bloccato: libera');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
     else{const x=el('button','free','Libero');x.type='button';x.setAttribute('aria-label',ft(m)+' libero: blocca');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
     sl.append(row)}
+  /* aggiunta a mano: si ricompila solo se cambiano operatrice, giorno o elenco clienti */
+  const key=op+'|'+day+'|'+Object.keys(S.clients).length;
+  if(key!==addKey){addKey=key;const cs=$('addCl');cs.innerHTML='';Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name)).forEach(([ph,c])=>{const o=el('option',null,c.name+' · '+ph);o.value=ph;cs.append(o)});
+    const nw=el('option',null,'Nuova cliente…');nw.value='';cs.append(nw);$('addNew').hidden=cs.value!=='';
+    const ss=$('addSvc');ss.innerHTML='';S.ops.find(o=>o.id===op).services.forEach(id=>{const o=el('option',null,svc(id).name);o.value=id;ss.append(o)});
+    $('addDate').min=S.now.date;$('addDate').value=day;times($('addTime'),600)}
   /* clienti dell'operatrice */
   const cb=$('clients');cb.innerHTML='';const mineC=Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name));
   if(!mineC.length)cb.append(el('p','empty','Nessuna cliente.'));
@@ -247,6 +269,11 @@ function draw(){
 $('gateForm').addEventListener('submit',e=>{e.preventDefault();code=$('gateCode').value;try{localStorage.setItem('ll-code',code)}catch(x){}call('state')});
 $('setupForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('setupCode').value;if(v.length<6){$('err').textContent='Il codice deve avere almeno 6 caratteri.';return}await call('action',{type:'setcode',code:v});code=v;try{localStorage.setItem('ll-code',code)}catch(x){}$('setupCode').value='';call('state')});
 $('impBtn').addEventListener('click',()=>{const rows=$('impTxt').value.split('\n').map(l=>l.split(/[;\t,]/).map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({name:x[0],phone:x[1],storica:!/^(no|n|nuova)$/i.test(x[2]||'')}));if(!rows.length){$('err').textContent='Nessuna riga valida: servono almeno nome e telefono.';return}$('impTxt').value='';act({type:'import',op,rows})});
+$('addCl').addEventListener('change',()=>{$('addNew').hidden=$('addCl').value!==''});
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();const ph=$('addCl').value||$('addPhone').value.trim();
+  if(!$('addCl').value&&(!$('addName').value.trim()||ph.replace(/\D/g,'').length<6)){$('err').textContent='Per una cliente nuova servono nome e telefono.';return}
+  await act({type:'addappt',op,phone:ph,name:$('addName').value.trim(),service:$('addSvc').value,date:$('addDate').value,start:+$('addTime').value});
+  $('addName').value='';$('addPhone').value='';addKey=''});
 function sendMsg(t){t=t.trim();if(!t)return;$('txt').value='';call('message',{phone,text:t})}
 $('form').addEventListener('submit',e=>{e.preventDefault();sendMsg($('txt').value)});
 $('who').addEventListener('change',e=>{if(e.target.value==='new'){phone='+39 347 '+String(Math.floor(100+Math.random()*900))+' '+String(Math.floor(1000+Math.random()*9000))}else phone=e.target.value;draw()});

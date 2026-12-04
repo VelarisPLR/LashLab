@@ -1,7 +1,7 @@
 // Azioni delle operatrici e comandi del simulatore.
 import { load, save, view, send, body, allowed, deny, setCode } from '../lib/http.js';
 import * as C from '../lib/core.js';
-import { onTaken, sendReminder, sendSecondReminder, startOpMove, opCancel } from '../lib/bot.js';
+import { onTaken, sendReminder, sendSecondReminder, startOpMove, opCancel, opBooked, opMoved } from '../lib/bot.js';
 export default async function handler(req, res) {
   try {
     if (req.method !== 'POST') return send(res, 405, { error: 'Solo POST' });
@@ -16,6 +16,8 @@ export default async function handler(req, res) {
       case 'free': { const x = C.freeAppt(state, a.appt); if (x) startOpMove(state, x); break; }
       case 'cancel': { const x = state.appts.find(y => y.id === a.appt && y.status !== 'cancelled'); if (x) opCancel(state, x); break; }
       case 'reminders': { C.remindersDue(state).forEach(x => sendReminder(state, x)); C.secondReminders(state).forEach(x => sendSecondReminder(state, x)); break; }
+      case 'addappt': { if (!isOp(a.op)) break; const r = C.manualBook(state, { opId: a.op, phone: a.phone, name: a.name, service: a.service, date: a.date, start: a.start }); if (r.error) return send(res, 400, { error: r.error }); opBooked(state, r.appt); break; }
+      case 'moveappt': { const r = C.manualMove(state, a.appt, a.date, a.start); if (r.error) return send(res, 400, { error: r.error }); opMoved(state, r.appt, r.old); break; }
       case 'noshow': { const x = C.markNoShow(state, a.appt); if (x) C.notice(state, x.op, `${(state.clients[x.phone] || {}).name || x.phone} segnata come non presentata: d’ora in poi riceve due promemoria.`); break; }
       case 'client': { C.patchClient(state, String(a.phone || ''), a.patch || {}); break; }
       case 'import': { if (!isOp(a.op) || !Array.isArray(a.rows)) break; const n = C.importClients(state, a.op, a.rows); C.notice(state, a.op, `Elenco caricato: ${n} clienti aggiunte o aggiornate.`); break; }

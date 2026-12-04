@@ -1,6 +1,7 @@
 // Prova locale del motore e del chatbot (senza AI): node test/sim.mjs
 import * as C from '../lib/core.js';
 import { handle, onTaken, sendReminder, startOpMove } from '../lib/bot.js';
+import * as B from '../lib/bot.js';
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('  ✗ FALLITO:', m); } else console.log('  ✓', m); };
 const last = (s, p) => s.chats[p].filter(x => x.who === 'bot').slice(-1)[0].text;
 const talk = async (s, p, msgs, show = true) => { for (const m of msgs) { await handle(s, p, m, null); if (show) console.log(`   cliente: ${m}\n   bot: ${last(s, p).replace(/\n/g, '\n        ')}`); } };
@@ -69,6 +70,16 @@ s = fresh(); await talk(s, P.silvia, ['che tempo fa oggi?', 'sai la ricetta dell
   ok(s.notices.length === n0 && s.chats[P.silvia].filter(x => x.who === 'bot').length === m0, 'dopo il passaggio all’operatrice: nessun altro avviso e nessuna risposta');
   await talk(s, P.silvia, ['vorrei spostare il mio appuntamento'], false);
   ok(s.chats[P.silvia].filter(x => x.who === 'bot').length === m0 + 1 && !s.muted[P.silvia], 'se torna a parlare di appuntamenti il chatbot riprende'); }
+
+console.log('\n7c) Interventi a mano dell’operatrice, con messaggio alla cliente');
+s = fresh();
+{ let r = C.manualBook(s, { opId: 'jona', phone: P.chiara, service: 're-vol', date: '2026-12-08', start: 630 }); ok(/c’è già Chiara/.test(r.error || ''), 'aggiunta sopra un altro appuntamento: rifiutata con il nome di chi occupa l’orario');
+  r = C.manualBook(s, { opId: 'jona', phone: P.chiara, service: 're-vol', date: '2026-12-20', start: 600 }); ok(r.appt && r.appt.min === 60, 'aggiunta di domenica, fuori dagli orari di servizio: consentita');
+  B.opBooked(s, r.appt); ok(/Jona ha fissato per te.*domenica 20 dicembre alle 10:00/.test(last(s, P.chiara)), 'la cliente riceve il messaggio con giorno e orario');
+  r = C.manualBook(s, { opId: 'jona', phone: '340 5556677', name: 'Lucia', service: 'pa-oto', date: '2026-12-09', start: 900 }); ok(r.appt && s.clients['340 5556677'].op === 'jona', 'cliente nuova creata e assegnata a chi la inserisce');
+  ok(/seguita da Erodita/.test(C.manualBook(s, { opId: 'jona', phone: P.silvia, service: 're-oto', date: '2026-12-09', start: 600 }).error || ''), 'non si prenota a mano la cliente di un’altra operatrice');
+  const a0 = C.nextAppt(s, P.silvia); r = C.manualMove(s, a0.id, '2026-12-10', 930); ok(/c’è già Paola/.test(r.error || ''), 'spostamento sopra un altro appuntamento: rifiutato');
+  r = C.manualMove(s, a0.id, '2026-12-09', 690); B.opMoved(s, r.appt, r.old); ok(a0.date === '2026-12-09' && a0.start === 690 && /ha spostato il tuo appuntamento.*da martedì 8 dicembre alle 10:00 a mercoledì 9 dicembre alle 11:30/.test(last(s, P.silvia)), 'spostamento a mano: fatto e comunicato con vecchio e nuovo orario'); }
 
 console.log('\n8a) Orario preciso: libero si prenota subito, occupato lo dice');
 s = fresh(); await talk(s, P.anna, ['vorrei un refill one to one martedì alle 10']);

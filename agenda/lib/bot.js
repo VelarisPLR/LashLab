@@ -176,6 +176,14 @@ export function startOpMove(state, a) {
   say(state, a.phone, `Ciao ${cl.name}, ${opName(state, a.op)} ha dovuto modificare i suoi orari: l’appuntamento di ${C.fmtWhen(a.date, a.start)} (${sName(state, a.service)}) va spostato. Ci scusiamo per il disagio.`);
   propose(state, a.phone, { kind: 'opmove', op: a.op, service: a.service, min: a.min, apptId: a.id, pref: { date: a.date, time: a.start } }, 'Gli orari liberi più vicini sono:');
 }
+export function opBooked(state, a) {
+  const cl = who(state, a.phone); reset(state, a.phone); if (state.muted) delete state.muted[a.phone];
+  say(state, a.phone, `Ciao ${cl.name}, ${opName(state, a.op)} ha fissato per te un appuntamento: ${C.fmtWhen(a.date, a.start)} (${sName(state, a.service)}). Se non va bene, scrivimi qui e lo spostiamo.`);
+}
+export function opMoved(state, a, old) {
+  const cl = who(state, a.phone); reset(state, a.phone); if (state.muted) delete state.muted[a.phone];
+  say(state, a.phone, `Ciao ${cl.name}, ${opName(state, a.op)} ha spostato il tuo appuntamento (${sName(state, a.service)}) da ${C.fmtWhen(old.date, old.start)} a ${C.fmtWhen(a.date, a.start)}. Se non va bene, scrivimi qui e troviamo un altro orario.`);
+}
 export function opCancel(state, a) {
   const cl = who(state, a.phone); C.cancelAppt(state, a); reset(state, a.phone);
   say(state, a.phone, `Ciao ${cl.name}, purtroppo ${opName(state, a.op)} ha dovuto annullare l’appuntamento di ${C.fmtWhen(a.date, a.start)} (${sName(state, a.service)}). Ci scusiamo: scrivimi quando vuoi per fissarne un altro.`);

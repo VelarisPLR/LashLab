@@ -91,6 +91,30 @@ export function book(state, { opId, phone, service, date, start, status = 'booke
   const s = svc(state, service), a = { id: uid('a'), op: opId, phone, service, date, start, min: s.min, status, reminded: false };
   state.appts.push(a); return a;
 }
+// --- interventi a mano dell'operatrice: può andare oltre i propri orari, mai sopra un altro appuntamento ---
+function manualCheck(state, opId, date, start, min, exceptId) {
+  const n = now(state);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Number.isInteger(start) || start < 0 || start + min > 1440 || start % 5) return 'Giorno o orario non valido';
+  if (date < n.date) return 'Il giorno scelto è già passato';
+  const hit = activeAppts(state).find(x => x.op === opId && x.date === date && x.id !== exceptId && overlaps(start, start + min, x.start, x.start + x.min));
+  if (hit) return `In quell’orario c’è già ${(state.clients[hit.phone] || {}).name || 'un’altra cliente'} (${fmtTime(hit.start)}–${fmtTime(hit.start + hit.min)})`;
+  return null;
+}
+export function manualBook(state, { opId, phone, name, service, date, start }) {
+  const o = op(state, opId), s = svc(state, service);
+  if (!o || !s || !o.services.includes(service)) return { error: 'Trattamento non valido per questa operatrice' };
+  phone = String(phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 24);
+  if (!state.clients[phone]) { name = String(name || '').trim().slice(0, 40); if (!name || phone.replace(/\D/g, '').length < 6) return { error: 'Per una cliente nuova servono nome e telefono' }; state.clients[phone] = newClient(name, opId); }
+  else if (state.clients[phone].op !== opId) return { error: `Questa cliente è seguita da ${op(state, state.clients[phone].op).name}` };
+  const err = manualCheck(state, opId, date, start, s.min); if (err) return { error: err };
+  const a = book(state, { opId, phone, service, date, start }); learnBooking(state, phone, service, start); return { appt: a };
+}
+export function manualMove(state, apptId, date, start) {
+  const a = activeAppts(state).find(x => x.id === apptId); if (!a) return { error: 'Appuntamento non trovato' };
+  if (a.date === date && a.start === start) return { error: 'È già in quell’orario' };
+  const err = manualCheck(state, a.op, date, start, a.min, a.id); if (err) return { error: err };
+  const old = { date: a.date, start: a.start }; a.date = date; a.start = start; a.status = 'booked'; a.reminded = false; delete a.reminded2; delete a.blockAfter; return { appt: a, old };
+}
 export function moveAppt(state, a, date, start, blockOld) {
   if (blockOld) state.blocks.push({ id: uid('b'), op: a.op, date: a.date, start: a.start, min: a.min });
   a.date = date; a.start = start; a.status = 'confirmed'; a.reminded = false; delete a.blockAfter; return a;

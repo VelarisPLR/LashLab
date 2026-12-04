@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlab-seven.vercel.app'   # da sostituire con il dominio definitivo
 INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
-V = '4'                                     # versione di css/js per la cache
+V = '5'                                     # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
 TEL_SHOW, TEL, WA = '351 758 1911', '+393517581911', '393517581911'
@@ -22,6 +22,7 @@ IMGS = {  # nome: (sorgente, larghezze)
  'logo': ('logo.jpg', [96, 240, 500]),
  **{f'w-{k}': (f'w-{k}.jpg', [480, 800]) for k in ['eye', 'lam', 'brow', 'dots', 'pen', 'nail', 'hand']},
  **{f's-{i}': (f's-{i}.jpg', [560, 1120]) for i in range(1, 5)},
+ **{f'i-{k}': (f'i-{k}.jpg', [480, 800, 1200]) for k in ['nails', 'lam', 'ext', 'brow', 'face']},
 }
 SIZES = {}
 def make_images():
@@ -44,7 +45,7 @@ def img(name, alt, sizes, lazy=True, cls=''):
 
 # ---------- contenuti ----------
 SERVICES = [
- dict(slug='extension-ciglia', name='Extension ciglia', tag='Ciglia', img='w-eye', alt='Extension ciglia effetto volume realizzate da LashLab',
+ dict(slug='extension-ciglia', name='Extension ciglia', tag='Ciglia', img='i-ext', alt='Primo piano di uno sguardo con ciglia lunghe e definite', extra_img=('w-eye', 'Extension ciglia effetto volume'),
   short='Dal one to one più naturale al volume: l’effetto si sceglie sulla forma del tuo occhio.',
   title='Extension Ciglia a Villanuova sul Clisi e Gavardo | LashLab',
   desc='Extension ciglia da LashLab a Villanuova sul Clisi, vicino a Gavardo: one to one, volume, effetto wet e foxy. Consulenza, applicazione e refill.',
@@ -62,7 +63,7 @@ SERVICES = [
   faq=[('Le extension rovinano le ciglia naturali?', 'No, se vengono applicate da professioniste preparate e con prodotti di qualità: ogni extension è scelta in base al ciglio naturale che la sostiene.'),
        ('Ogni quanto si fa il refill?', 'Le extension seguono il ricambio naturale delle ciglia. Il momento giusto per il refill dipende dalle tue ciglia e dall’effetto scelto: te lo indichiamo dopo la prima applicazione.'),
        ('Devo arrivare struccata?', 'Sì: meglio senza mascara né trucco occhi, e senza lenti a contatto.')]),
- dict(slug='laminazione', name='Laminazione', h1='Laminazione ciglia e sopracciglia', tag='Ciglia e sopracciglia', img='w-lam', alt='Sopracciglia dopo la laminazione, realizzata da LashLab',
+ dict(slug='laminazione', name='Laminazione', h1='Laminazione ciglia e sopracciglia', tag='Ciglia e sopracciglia', img='i-lam', alt='Primo piano di ciglia naturali incurvate e sopracciglia pettinate verso l’alto', extra_img=('w-lam', 'Laminazione sopracciglia'),
   short='Ciglia e sopracciglia naturali più ordinate, piene e definite, senza aggiungere nulla.',
   title='Laminazione Ciglia e Sopracciglia a Villanuova sul Clisi | LashLab',
   desc='Laminazione ciglia e sopracciglia da LashLab, a Villanuova sul Clisi vicino a Gavardo: valorizza i tuoi peli naturali, senza extension.',
@@ -75,7 +76,7 @@ SERVICES = [
 <p>La laminazione valorizza ciò che hai già; le extension aggiungono lunghezza e volume. In consulenza valutiamo insieme la scelta più adatta alle tue ciglia e alle tue abitudini.</p>''',
   faq=[('La laminazione sostituisce le extension?', 'Sono due trattamenti diversi: la laminazione non aggiunge ciglia, ne migliora forma e ordine. Molte clienti la scelgono proprio per l’effetto naturale.'),
        ('Posso abbinare sopracciglia e ciglia?', 'Sì, nella stessa seduta si possono eseguire due trattamenti, ad esempio laminazione sopracciglia ed extension ciglia.')]),
- dict(slug='henne-sopracciglia', name='Henné sopracciglia', tag='Sopracciglia', img='w-brow', alt='Sopracciglia definite, con extension ciglia, realizzate da LashLab',
+ dict(slug='henne-sopracciglia', name='Henné sopracciglia', tag='Sopracciglia', img='i-brow', alt='Primo piano di sopracciglia piene e definite', extra_img=('w-brow', 'Sopracciglia definite ed extension ciglia'),
   short='Forma e colore studiati sul viso, per sopracciglia definite che incorniciano lo sguardo.',
   title='Henné Sopracciglia a Villanuova sul Clisi | LashLab',
   desc='Henné sopracciglia da LashLab a Villanuova sul Clisi: progettazione della forma e scelta del colore per sopracciglia definite e naturali.',
@@ -85,7 +86,7 @@ SERVICES = [
 <h2>Per chi è indicato</h2>
 <p>Per chi ha sopracciglia chiare, rade o poco definite e desidera un effetto più pieno senza ricorrere al trucco quotidiano.</p>''',
   faq=[('Che differenza c’è con il trucco permanente?', 'L’henné colora pelle e peli in superficie ed è temporaneo. Il trucco permanente è una dermopigmentazione, con un risultato che dura molto più a lungo.')]),
- dict(slug='trattamenti-viso', name='Microneedling', tag='Viso', img='w-dots', alt='Trattamento di microneedling al viso nello studio LashLab',
+ dict(slug='trattamenti-viso', name='Microneedling', tag='Viso', img='i-face', alt='Trattamento viso in cabina, con applicazione di un prodotto a pennello', extra_img=('w-dots', 'Microneedling'),
   short='Biostimolazione mininvasiva della pelle, per migliorarne texture e luminosità.',
   title='Microneedling e Trattamenti Viso a Villanuova sul Clisi | LashLab',
   desc='Microneedling da LashLab a Villanuova sul Clisi, vicino a Gavardo: trattamento viso mininvasivo di biostimolazione, preceduto da consulenza.',
@@ -107,7 +108,7 @@ SERVICES = [
 <h2>Ritocco di lavori esistenti</h2>
 <p>È possibile riprendere un trucco permanente eseguito in passato, anche altrove, per ravvivarne il colore o ridefinirne la forma. La fattibilità si valuta in consulenza.</p>''',
   faq=[('Serve una consulenza prima?', 'Sì: forma, colore e fattibilità si decidono insieme prima del trattamento.')]),
- dict(slug='unghie', name='Unghie, manicure e pedicure', tag='Mani e piedi', img='w-nail', alt='Nail design french con decorazione floreale realizzato da LashLab',
+ dict(slug='unghie', name='Unghie, manicure e pedicure', tag='Mani e piedi', img='i-nails', alt='Mani curate con unghie a mandorla color nude',
   short='Nail design, manicure e pedicure: mani e piedi curati, con decorazioni scelte insieme.',
   title='Unghie, Manicure e Pedicure a Villanuova sul Clisi | LashLab',
   desc='Nail design, manicure e pedicure da LashLab a Villanuova sul Clisi, vicino a Gavardo: forme armoniose e decorazioni personalizzate.',
@@ -116,7 +117,7 @@ SERVICES = [
 <p>Dalla french classica alle decorazioni disegnate a mano: forma, lunghezza e stile si scelgono in base alle tue mani e alle tue abitudini.</p>
 <h2>Manicure e pedicure</h2>
 <p>Trattamenti di cura per unghie e pelle di mani e piedi, da soli o prima dell’applicazione del colore.</p>''',
-  extra_img=('w-hand', 'Dettaglio di una french manicure'),
+  extra_img=('w-nail', 'Nail design french con decorazione floreale'),
   faq=[('Posso portare una foto di ispirazione?', 'Certo: una foto aiuta a capire subito forma e stile che desideri.')]),
 ]
 FAQ = [
@@ -314,7 +315,7 @@ def build_pages():
     # SERVIZI
     for s in SERVICES:
         path = f"/{s['slug']}/"; crumbs = [('/trattamenti/', 'Trattamenti'), (path, s['name'])]
-        extra = f'<figure class="photo wide" style="margin-top:22px">{img(*s["extra_img"], "(max-width:860px) 92vw, 520px")}</figure>' if s.get('extra_img') else ''
+        extra = f'<figure class="real"><div class="photo wide">{img(*s["extra_img"], "(max-width:860px) 92vw, 520px")}</div><figcaption>{s["extra_img"][1]}: un lavoro realizzato in studio.</figcaption></figure>' if s.get('extra_img') else ''
         care = f'''<section class="band dark"><div class="wrap split top"><div><h2>Dopo le extension</h2><p>Pochi gesti fanno durare il risultato più a lungo.</p></div><ul class="ticks">{''.join(f'<li>{c}</li>' for c in s['care'])}</ul></div></section>''' if s.get('care') else ''
         others = [o for o in SERVICES if o is not s][:3]
         body = phero(crumbs, s.get('h1', s['name']) + ' a ' + CITY, s['lead']) + f'''
@@ -327,7 +328,7 @@ def build_pages():
 <section class="band alt"><div class="wrap"><h2 style="text-align:center">Domande su {s['name'].lower()}</h2>{faq_html(s['faq'])}</div></section>
 <section class="band"><div class="wrap"><div class="head"><h2>Altri trattamenti</h2><p><a href="/trattamenti/">Vedi tutti i trattamenti</a></p></div>{cards(others)}</div></section>
 {cta_band()}'''
-        svc_ld = {'@type': 'Service', '@id': f'{BASE}{path}#servizio', 'name': s['name'], 'description': s['short'], 'url': f'{BASE}{path}', 'provider': {'@id': f'{BASE}/#lashlab'}, 'areaServed': SALON['areaServed'], 'image': f"{BASE}/img/{s['img']}-800.webp"}
+        svc_ld = {'@type': 'Service', '@id': f'{BASE}{path}#servizio', 'name': s['name'], 'description': s['short'], 'url': f'{BASE}{path}', 'provider': {'@id': f'{BASE}/#lashlab'}, 'areaServed': SALON['areaServed'], 'image': f"{BASE}/img/{s.get('extra_img', (s['img'],))[0]}-800.webp"}
         if s['slug'] in PRICES: svc_ld['offers'] = price_ld(s['slug'], path)
         page(path, s['title'], s['desc'], body, crumbs=crumbs, extra_ld=[svc_ld, faq_ld(s['faq'])])
 

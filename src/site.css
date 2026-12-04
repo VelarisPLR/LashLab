@@ -176,3 +176,5 @@ footer.foot{background:var(--esp);color:#cdb79e}
 .prices th{text-align:left;font-weight:400;padding:14px 12px 14px 0}
 .prices td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500;padding:14px 0}
 .prices tr+tr th,.prices tr+tr td{border-top:1px solid var(--line)}
+
+.real{margin:22px 0 0}.real figcaption{font-size:14px;color:var(--soft);margin-top:10px}

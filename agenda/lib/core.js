@@ -59,14 +59,14 @@ export function search(state, opId, min, pref = {}, exceptId) {
       const okDate = (!pref.date || pref.date === date) && (!pref.dateFrom || date >= pref.dateFrom);
       const okBand = !pref.band || (pref.band === 'am') === (s < 13 * 60);
       const okFrom = pref.from == null || s >= pref.from, okTo = pref.to == null || s + min <= pref.to || s <= pref.to - 30;
-      const item = { op: opId, date, start: s, min };
+      const item = { op: opId, date, start: s, min, d: okDate ? 1 : 0 };
       (okDate && okBand && okFrom && okTo ? fit : rest).push(item);
     }
   }
   const target = pref.time != null ? pref.time : pref.from != null ? pref.from : pref.band === 'pm' ? 15 * 60 : pref.band === 'am' ? 10 * 60 : null;
   const dist = x => (pref.date ? Math.abs((toUTC(x.date) - toUTC(pref.date)) / 864e5) * 1440 : 0) + (target != null ? Math.abs(x.start - target) : 0);
   if (pref.time != null) fit.sort((a, b) => dist(a) - dist(b));
-  if (pref.date || target != null) rest.sort((a, b) => dist(a) - dist(b));
+  if (pref.date || pref.dateFrom || target != null) rest.sort((a, b) => (b.d - a.d) || dist(a) - dist(b));   // prima chi rispetta il giorno chiesto
   // un orario al massimo ogni ora nello stesso giorno, per non proporre 9:00, 9:30, 10:00
   const thin = list => { const seen = new Set(), out = []; for (const x of list) { const k = x.date + '|' + Math.floor(x.start / 60); if (!seen.has(k)) { seen.add(k); out.push(x); } } return out; };
   return { fit: pref.time != null ? fit : thin(fit), rest: thin(rest) };

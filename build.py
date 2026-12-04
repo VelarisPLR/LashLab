@@ -134,6 +134,7 @@ PRICES = {
  'laminazione': [('Sopracciglia', [('Laminazione sopracciglia', 45)])],
  'henne-sopracciglia': [('Sopracciglia', [('Progettazione sopracciglia + henné', 60), ('Refill henné', 40), ('Epilazione sopracciglia', 5)])],
 }
+PRICE_NOTE = {'laminazione': '<p class="note">Il prezzo della laminazione ciglia viene indicato in consulenza.</p>'}
 def price_html(slug, h='h2'):
     if slug not in PRICES: return ''
     out = ''
@@ -322,7 +323,7 @@ def build_pages():
   <div class="prose">{s['body']}<p style="margin-top:28px"><a class="btn fill" href="/contatti/?t={s['name'].replace(' ', '%20')}#prenota">Prenota {s['name'].lower()}</a></p></div>
 </div></section>
 {care}
-{f'<section class="band" id="prezzi"><div class="wrap narrow"><h2>Prezzi</h2>{price_html(s["slug"])}</div></section>' if s['slug'] in PRICES else ''}
+{f'<section class="band" id="prezzi"><div class="wrap narrow"><h2>Prezzi</h2>{price_html(s["slug"])}{PRICE_NOTE.get(s["slug"], "")}</div></section>' if s['slug'] in PRICES else ''}
 <section class="band alt"><div class="wrap"><h2 style="text-align:center">Domande su {s['name'].lower()}</h2>{faq_html(s['faq'])}</div></section>
 <section class="band"><div class="wrap"><div class="head"><h2>Altri trattamenti</h2><p><a href="/trattamenti/">Vedi tutti i trattamenti</a></p></div>{cards(others)}</div></section>
 {cta_band()}'''

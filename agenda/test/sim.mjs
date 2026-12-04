@@ -4,7 +4,8 @@ import { handle, onTaken, sendReminder, startOpMove } from '../lib/bot.js';
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('  ✗ FALLITO:', m); } else console.log('  ✓', m); };
 const last = (s, p) => s.chats[p].filter(x => x.who === 'bot').slice(-1)[0].text;
 const talk = async (s, p, msgs, show = true) => { for (const m of msgs) { await handle(s, p, m, null); if (show) console.log(`   cliente: ${m}\n   bot: ${last(s, p).replace(/\n/g, '\n        ')}`); } };
-const fresh = () => C.seed('2026-12-07');   // lunedì 7 dicembre 2026, ore 9
+const fresh = () => C.seed('2026-12-07');
+const convo0 = (s, p) => s.convo[p].data;   // lunedì 7 dicembre 2026, ore 9
 const P = { paola: '+39 333 000 0004', chiara: '+39 333 000 0001', anna: '+39 333 000 0002', silvia: '+39 333 000 0003', nuova: '+39 347 111 2222' };
 
 console.log('\n1) Cliente abituale prenota un refill con indicazioni in testo libero');
@@ -15,7 +16,7 @@ ok(a.length === 2 && a[1].date === '2026-12-10' && a[1].start >= 14 * 60 && a[1]
 console.log('\n2) Trattamento da completare a domande');
 s = fresh(); await talk(s, P.silvia, ['vorrei fare le extension', 'prima applicazione', 'volume', 'sabato mattina', 'la seconda']);
 a = s.appts.filter(x => x.phone === P.silvia).slice(-1)[0];
-ok(a.service === 'pa-vol' && a.date === '2026-12-12' && a.op === 'erodita' && a.min === 150, 'prima applicazione volume sabato 12 con Erodita, 150 minuti');
+ok(a.service === 'pa-vol' && a.date === '2026-12-12' && a.op === 'erodita' && a.min === 90, 'prima applicazione volume sabato 12 con Erodita, 90 minuti');
 
 console.log('\n3) Cliente nuova: richiesta alle operatrici, poi presa in carico');
 s = fresh(); await talk(s, P.nuova, ['Buongiorno vorrei fare le extension, è la prima volta', 'one to one', 'Federica', 'venerdì dopo le 15']);
@@ -60,6 +61,20 @@ for (const x of act) { for (const y of act) if (x !== y && x.op === y.op && x.da
   if (!C.availOf(s, x.op, x.date).some(([f, t]) => x.start >= f && x.start + x.min <= t)) out = true; }
 ok(!clash, 'nessun appuntamento sovrapposto'); ok(!out, 'tutti gli appuntamenti dentro gli orari di servizio');
 ok(!C.availOf(s, 'erodita', '2026-12-07').length && !act.some(x => x.op === 'erodita' && x.date === '2026-12-07'), 'nessuna prenotazione quando l\'operatrice non è in servizio');
+
+console.log('\n8a) Orario preciso: libero si prenota subito, occupato lo dice');
+s = fresh(); await talk(s, P.anna, ['vorrei un refill one to one martedì alle 10']);
+ok(/non c’è disponibilità/.test(last(s, P.anna)) && /martedì 8 dicembre alle 10:00/.test(last(s, P.anna)), 'martedì alle 10 è di Chiara: risponde che non c’è disponibilità e propone i più vicini');
+await talk(s, P.anna, ['allora martedì alle 11:30']);
+a = s.appts.filter(x => x.phone === P.anna).slice(-1)[0]; ok(a.date === '2026-12-08' && a.start === 690 && a.min === 60, 'martedì 11:30 è libero: prenotato subito, 60 minuti');
+
+console.log('\n8c) Scheda cliente: mancata presenza, doppio promemoria, abitudini');
+s = fresh(); ok(s.clients[P.silvia].noShow === 1 && s.clients[P.chiara].noShow === 0, 'Silvia ha una mancata presenza, Chiara nessuna');
+C.setClock(s, '2026-12-08', 8 * 60); ok(C.secondReminders(s).map(x => x.phone).join() === P.silvia, 'il giorno stesso il secondo promemoria va solo a Silvia');
+a = C.nextAppt(s, P.chiara); C.setClock(s, a.date, 12 * 60); C.markNoShow(s, a.id); ok(s.clients[P.chiara].noShow === 1 && a.status === 'noshow' && C.freeStarts(s, 'jona', a.date, 60).length >= 0, 'segnalazione dell’operatrice: Chiara passa a 1');
+s = fresh(); await talk(s, P.chiara, ['vorrei prenotare il solito'], false); ok(/Refill Volume/.test(last(s, P.chiara)), '“il solito” = il suo trattamento abituale');
+await talk(s, P.chiara, ['indifferente'], false); ok(convo0(s, P.chiara).options.every(o => o.start < 13 * 60), 'senza indicazioni propone la fascia che sceglie di solito (mattina)');
+ok(C.importClients(s, 'erodita', [{ name: 'Maria Rossi', phone: '333 1234567', storica: true }, { name: '', phone: 'x' }]) === 1 && s.clients['333 1234567'].op === 'erodita', 'caricamento elenco: una riga valida, una scartata');
 
 console.log('\n8b) Frasi libere gestite dalle regole');
 s = fresh(); await talk(s, P.chiara, ['ho un imprevisto col lavoro, riusciamo a fare un altro giorno? anche di mattina', 'facciamo il secondo dai'], false);

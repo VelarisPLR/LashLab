@@ -1,6 +1,7 @@
 // Motore delle prenotazioni: funzioni pure su un unico oggetto di stato.
 // Date come 'YYYY-MM-DD', orari come minuti dalla mezzanotte, fuso Europe/Rome.
 
+export const VERSION = 3;           // cambia quando cambia la forma dei dati salvati
 export const STEP = 30;            // granularità degli orari proposti (minuti)
 export const HORIZON = 28;         // giorni in avanti in cui si cercano orari
 const WD = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
@@ -27,12 +28,24 @@ const uid = p => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
 export const op = (state, id) => state.ops.find(o => o.id === id);
 export const svc = (state, id) => state.services.find(s => s.id === id);
 export const opsFor = (state, serviceId) => state.ops.filter(o => o.services.includes(serviceId));
-export const activeAppts = state => state.appts.filter(a => a.status !== 'cancelled');
+export const activeAppts = state => state.appts.filter(a => a.status !== 'cancelled' && a.status !== 'noshow');
 export function nextAppt(state, phone) {
   const n = now(state);
   return activeAppts(state).filter(a => a.phone === phone && (a.date > n.date || (a.date === n.date && a.start >= n.min)))
     .sort((a, b) => a.date === b.date ? a.start - b.start : a.date.localeCompare(b.date))[0] || null;
 }
+
+// --- scheda cliente: cinque caratteristiche, aggiornate dal sistema e dalle operatrici ---
+// storica (sì/no), flex (1-5: disponibilità ai cambi), noShow (quante volte non si è presentata),
+// fascia preferita (dalle prenotazioni: contatori am/pm), usual (trattamento abituale)
+export function newClient(name, opId, extra = {}) { return { name, op: opId, storica: false, flex: 3, noShow: 0, am: 0, pm: 0, usual: null, ...extra }; }
+export const bandOf = cl => (cl.am + cl.pm < 2 || cl.am === cl.pm) ? null : cl.am > cl.pm ? 'am' : 'pm';
+export const visits = (state, phone) => { const n = now(state); return state.appts.filter(a => a.phone === phone && a.date < n.date && a.status !== 'cancelled' && a.status !== 'noshow' && a.status !== 'move').length; };
+export function learnBooking(state, phone, service, start) { const cl = state.clients[phone]; if (!cl) return; { const rf = service.replace(/^pa-/, 're-'); cl.usual = state.services.some(x => x.id === rf) ? rf : service; } cl[start < 13 * 60 ? 'am' : 'pm']++; if (!cl.storica && visits(state, phone) >= 3) cl.storica = true; }
+export function bumpFlex(state, phone, delta) { const cl = state.clients[phone]; if (cl) cl.flex = Math.max(1, Math.min(5, cl.flex + delta)); }
+export function markNoShow(state, apptId) { const a = state.appts.find(x => x.id === apptId), n = now(state); if (!a || a.status === 'cancelled' || a.status === 'noshow' || a.date > n.date) return null; a.status = 'noshow'; const cl = state.clients[a.phone]; if (cl) cl.noShow++; return a; }
+export function patchClient(state, phone, p) { const cl = state.clients[phone]; if (!cl) return; if (typeof p.storica === 'boolean') cl.storica = p.storica; if (Number.isInteger(p.flex)) cl.flex = Math.max(1, Math.min(5, p.flex)); if (Number.isInteger(p.noShow)) cl.noShow = Math.max(0, Math.min(99, p.noShow)); }
+export function importClients(state, opId, rows) { let n = 0; for (const r of rows.slice(0, 500)) { const name = String(r.name || '').trim().slice(0, 40), phone = String(r.phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 24); if (!name || phone.replace(/\D/g, '').length < 6) continue; if (state.clients[phone]) { state.clients[phone].name = name; if (typeof r.storica === 'boolean') state.clients[phone].storica = r.storica; } else state.clients[phone] = newClient(name, opId, { storica: r.storica !== false }); n++; } return n; }
 
 // --- disponibilità e orari liberi ---
 const overlaps = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
@@ -108,26 +121,28 @@ export function freeAppt(state, apptId) { const a = state.appts.find(x => x.id =
 export function addRequest(state, { phone, name, service, pref }) { const r = { id: uid('r'), phone, name, service, pref, status: 'open', op: null }; state.requests.unshift(r); return r; }
 export function takeRequest(state, reqId, opId) {
   const r = state.requests.find(x => x.id === reqId); if (!r || r.status !== 'open') return null;
-  r.status = 'taken'; r.op = opId; if (!state.clients[r.phone]) state.clients[r.phone] = { name: r.name, op: opId }; return r;
+  r.status = 'taken'; r.op = opId; if (!state.clients[r.phone]) state.clients[r.phone] = newClient(r.name, opId); return r;
 }
 export function remindersDue(state) { const t = addDays(now(state).date, 1); return activeAppts(state).filter(a => a.date === t && !a.reminded && a.status !== 'move'); }
+// secondo promemoria, il giorno stesso, solo per chi ha già saltato un appuntamento
+export function secondReminders(state) { const n = now(state); return activeAppts(state).filter(a => a.date === n.date && a.start > n.min && !a.reminded2 && a.status !== 'move' && (state.clients[a.phone] || {}).noShow > 0); }
 
 // --- dati iniziali ---
 export function seed(clockDate) {
   const services = [
-    { id: 'pa-oto', name: 'Prima applicazione One to One', cat: 'ext', min: 120, price: 70 },
-    { id: 'pa-vol', name: 'Prima applicazione Volume', cat: 'ext', min: 150, price: 80 },
-    { id: 'pa-spe', name: 'Prima applicazione Special', cat: 'ext', min: 150, price: 90 },
+    { id: 'pa-oto', name: 'Prima applicazione One to One', cat: 'ext', min: 90, price: 70 },
+    { id: 'pa-vol', name: 'Prima applicazione Volume', cat: 'ext', min: 90, price: 80 },
+    { id: 'pa-spe', name: 'Prima applicazione Special', cat: 'ext', min: 90, price: 90 },
     { id: 're-oto', name: 'Refill One to One', cat: 'ext', min: 60, price: 35 },
-    { id: 're-vol', name: 'Refill Volume', cat: 'ext', min: 75, price: 45 },
-    { id: 're-spe', name: 'Refill Special', cat: 'ext', min: 75, price: 50 },
+    { id: 're-vol', name: 'Refill Volume', cat: 'ext', min: 60, price: 45 },
+    { id: 're-spe', name: 'Refill Special', cat: 'ext', min: 60, price: 50 },
     { id: 'lam-sop', name: 'Laminazione sopracciglia', cat: 'brow', min: 60, price: 45 },
     { id: 'henne', name: 'Progettazione sopracciglia + henné', cat: 'brow', min: 60, price: 60 },
     { id: 're-henne', name: 'Refill henné', cat: 'brow', min: 30, price: 40 },
     { id: 'micro', name: 'Microneedling', cat: 'viso', min: 60, price: null },
   ];
   const lash = ['pa-oto', 'pa-vol', 'pa-spe', 're-oto', 're-vol', 're-spe'], brow = ['lam-sop', 'henne', 're-henne'];
-  const state = { v: 1, clock: null, services, ops: [
+  const state = { v: VERSION, clock: null, services, ops: [
     { id: 'jona', name: 'Jona', services: [...lash, ...brow, 'micro'] },
     { id: 'erodita', name: 'Erodita', services: [...lash, ...brow] }],
   avail: { jona: {}, erodita: {} }, clients: {}, appts: [], blocks: [], requests: [], convo: {}, chats: {}, notices: [] };
@@ -140,10 +155,10 @@ export function seed(clockDate) {
   }
   // clienti e appuntamenti di esempio
   const firstDay = (opId, from) => { for (let i = from; i < 20; i++) { const d = addDays(today, i); if (availOf(state, opId, d).length) return d; } };
-  const mk = (phone, name, opId, service, dayFrom, start, status) => { state.clients[phone] = { name, op: opId }; book(state, { opId, phone, service, date: firstDay(opId, dayFrom), start, status }); };
-  mk('+39 333 000 0001', 'Chiara', 'jona', 're-vol', 1, 10 * 60, 'booked');
+  const mk = (phone, name, opId, service, dayFrom, start, status, extra) => { state.clients[phone] = newClient(name, opId, { usual: service, ...extra }); book(state, { opId, phone, service, date: firstDay(opId, dayFrom), start, status }); };
+  mk('+39 333 000 0001', 'Chiara', 'jona', 're-vol', 1, 10 * 60, 'booked', { storica: true, flex: 4, am: 5, pm: 1 });
   mk('+39 333 000 0002', 'Anna', 'jona', 'pa-oto', 1, 14 * 60, 'confirmed');
-  mk('+39 333 000 0003', 'Silvia', 'erodita', 'henne', 1, 10 * 60, 'booked');
-  mk('+39 333 000 0004', 'Paola', 'erodita', 're-oto', 3, 15 * 60, 'confirmed');
+  mk('+39 333 000 0003', 'Silvia', 'erodita', 'henne', 1, 10 * 60, 'booked', { storica: true, noShow: 1, flex: 2, am: 1, pm: 4 });
+  mk('+39 333 000 0004', 'Paola', 'erodita', 're-oto', 3, 15 * 60, 'confirmed', { storica: true, pm: 6 });
   return state;
 }

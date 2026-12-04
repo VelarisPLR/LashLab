@@ -77,10 +77,27 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .mrow button[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 24%,transparent);border-color:var(--gold);color:var(--ink)}
 #ctl summary{color:#d9c5ad}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;place-items:center;padding:20px}
+#gate.on{display:grid}
+#gate form{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;display:grid;gap:12px;max-width:380px;width:100%}
+#gate input,.imp textarea{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 14px;width:100%;font-size:16px}
+#setup{background:#3a2412;color:#f8eab0;padding:10px max(4vw,14px);display:none}
+#setup.on{display:block}#setup form{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#setup input{min-height:44px;border-radius:999px;border:1px solid #6b5544;background:#241810;color:#f6ead9;padding:0 14px;font-size:16px}
+.cl{border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.cl:last-child{border:0}
+.cl .r{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+.stp{display:inline-flex;align-items:center;gap:4px}
+.stp button,.tog{min-width:36px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:transparent;padding:0 10px}
+.tog[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 24%,transparent);border-color:var(--gold)}
+.stp b{min-width:18px;text-align:center;font-weight:500}
+.ns{color:var(--warn);font-weight:500}
+.imp textarea{min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace}
 body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
 </style>
 </head>
 <body>
+<div id="gate"><form id="gateForm"><h2>Codice di accesso</h2><p class="note">Questo sistema è protetto. Inserisci il codice scelto alla prima apertura.</p><input id="gateCode" type="password" autocomplete="current-password" aria-label="Codice di accesso"><button class="pill gold" type="submit">Entra</button><p class="note" id="gateErr" role="alert"></p></form></div>
+<div id="setup"><form id="setupForm"><span>Il sistema è aperto a chiunque abbia il link. Scegli un codice di accesso (almeno 6 caratteri) prima di caricare clienti reali:</span><input id="setupCode" type="password" autocomplete="new-password" minlength="6" aria-label="Nuovo codice di accesso"><button class="pill gold" type="submit">Proteggi</button></form></div>
 <header class="top"><div class="in">
   <h1>LashLab · Agenda e assistente WhatsApp</h1>
   <div class="bar">
@@ -118,6 +135,8 @@ body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
       <div class="av" id="av"></div>
       <div id="slots"></div>
     </div>
+    <div class="box"><h2>Clienti</h2><p class="note">Cinque caratteristiche per cliente. Storica, flessibilità ai cambi e mancate presenze si correggono qui; fascia preferita e trattamento abituale li impara il sistema dalle prenotazioni.</p><div id="clients"></div>
+      <details class="imp"><summary>Carica un elenco di clienti</summary><p class="note">Una cliente per riga: nome; telefono; storica sì o no. Vengono assegnate all’operatrice selezionata.</p><textarea id="impTxt" placeholder="Maria Rossi; 333 1234567; sì" aria-label="Elenco clienti"></textarea><p style="margin:8px 0 0"><button class="pill" id="impBtn" type="button">Carica elenco</button></p></details></div>
     <div class="box"><details><summary>Disponibilità del mese</summary><p class="note">Indica quando sei in servizio: il sistema propone alle clienti solo quegli orari. Se togli una fascia con appuntamenti, le clienti ricevono la richiesta di spostamento.</p><div class="month" id="month"></div></details></div>
   </div></section>
 </main>
@@ -128,11 +147,12 @@ const pad=n=>String(n).padStart(2,'0'), ft=m=>pad(Math.floor(m/60))+':'+pad(m%60
 const WD=['dom','lun','mar','mer','gio','ven','sab'], WDL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'], MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const dt=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,g))}, add=(d,n)=>{const t=dt(d);t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
 const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`};
-let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''};
+let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''}, code='';
+try{code=localStorage.getItem('ll-code')||''}catch(e){}
 
 async function call(path,payload){
   document.body.classList.add('busy');$('err').textContent='';
-  try{const r=await fetch('/api/'+path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:undefined);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);S=j;draw()}
+  try{const hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);const r=await fetch('/api/'+path,payload?{method:'POST',headers:hd,body:JSON.stringify(payload)}:{headers:hd});const j=await r.json();if(r.status===401){$('gate').classList.add('on');$('gateErr').textContent=code?'Codice non valido.':'';return}if(!r.ok)throw new Error(j.error||r.status);$('gate').classList.remove('on');S=j;draw()}
   catch(e){$('err').textContent='Errore: '+e.message}
   finally{document.body.classList.remove('busy')}
 }
@@ -141,6 +161,7 @@ const svc=id=>S.services.find(s=>s.id===id), opn=id=>S.ops.find(o=>o.id===id).na
 
 function draw(){
   if(!day||day<S.now.date)day=S.now.date;
+  $('setup').classList.toggle('on',!S.locked);
   $('clock').textContent='Ora del sistema: '+S.now.label+(S.now.simulated?' (simulata)':'');
   $('tAi').textContent={ok:'AI attiva',ready:'AI pronta',card:'AI in attesa: manca la carta su Vercel',error:'AI non raggiungibile: uso le regole',off:'AI non attiva: uso le regole'}[S.ai]||'AI';$('tAi').classList.toggle('on',S.ai==='ok'||S.ai==='ready');
   $('tSt').textContent=S.storage==='blob'?'Dati salvati':'Dati temporanei';$('tSt').classList.toggle('on',S.storage==='blob');
@@ -148,7 +169,7 @@ function draw(){
   const w=$('who'),known=Object.entries(S.clients),extra=Object.keys(S.chats).filter(p=>!S.clients[p]);
   if(!phone)phone=known[0][0];
   w.innerHTML='';
-  known.forEach(([p,c])=>{const o=el('option',null,`${c.name} · cliente di ${opn(c.op)} · ${p}`);o.value=p;w.append(o)});
+  known.slice(0,60).forEach(([p,c])=>{const o=el('option',null,`${c.name} · cliente di ${opn(c.op)} · ${p}`);o.value=p;w.append(o)});
   extra.forEach(p=>{const o=el('option',null,`Numero non ancora in rubrica · ${p}`);o.value=p;w.append(o)});
   const nw=el('option',null,'Nuovo numero (cliente mai vista)');nw.value='new';w.append(nw);
   if(![...w.options].some(o=>o.value===phone)){const o=el('option',null,`Nuovo numero · ${phone}`);o.value=phone;w.insertBefore(o,nw)}
@@ -179,7 +200,7 @@ function draw(){
   if(!mine.length)nt.append(el('p','empty','Nessun avviso.'));mine.forEach(n=>nt.append(el('div','nt',n.text)));
   /* giorni */
   const ds=$('days');ds.innerHTML='';
-  for(let i=0;i<14;i++){const d=add(S.now.date,i),t=dt(d),n=S.appts.filter(a=>a.op===op&&a.date===d&&a.status!=='cancelled').length,on=((S.avail[op]||{})[d]||[]).length>0;
+  for(let i=0;i<14;i++){const d=add(S.now.date,i),t=dt(d),n=S.appts.filter(a=>a.op===op&&a.date===d&&a.status!=='cancelled'&&a.status!=='noshow').length,on=((S.avail[op]||{})[d]||[]).length>0;
     const b=el('button',on?'':'off');b.type='button';b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',long(d)+', '+n+' appuntamenti');b.append(el('span',null,WD[t.getUTCDay()]+' '+t.getUTCDate()),el('small',null,on?(n?n+' app.':'libero'):'chiuso'));b.addEventListener('click',()=>{day=d;draw()});ds.append(b)}
   $('dayTitle').textContent=long(day)[0].toUpperCase()+long(day).slice(1);
   const iv=(S.avail[op]||{})[day]||[],has=h=>iv.some(([f])=>h==='am'?f<780:f>=780);
@@ -188,7 +209,7 @@ function draw(){
   av.append(el('span','note',iv.length?iv.map(([f,t])=>ft(f)+'–'+ft(t)).join(' e '):'non in servizio'));
   /* orari del giorno */
   const sl=$('slots');sl.innerHTML='';
-  const ap=S.appts.filter(a=>a.op===op&&a.date===day&&a.status!=='cancelled'),bl=S.blocks.filter(b=>b.op===op&&b.date===day);
+  const ap=S.appts.filter(a=>a.op===op&&a.date===day&&a.status!=='cancelled'&&a.status!=='noshow'),bl=S.blocks.filter(b=>b.op===op&&b.date===day);
   const lo=Math.min(...iv.map(x=>x[0]),...ap.map(a=>a.start),1440),hi=Math.max(...iv.map(x=>x[1]),...ap.map(a=>a.start+a.min),0);
   if(hi<=lo)sl.append(el('p','empty','Giorno senza orari di servizio.'));
   for(let m=lo;m<hi;m+=30){
@@ -200,15 +221,32 @@ function draw(){
       k.append(el('b',null,c?c.name:a.phone),el('small',null,`${svc(a.service).name} · ${ft(a.start)}–${ft(a.start+a.min)}`),el('span','st '+(a.status==='confirmed'?'ok':'wait'),a.status==='confirmed'?'Confermato':a.status==='move'?'Da spostare: chiesto alla cliente':'Prenotato, in attesa del promemoria'));
       const ac=el('div','acts');
       if(a.status!=='move'){const f=el('button',null,'Devo liberare questo orario');f.type='button';f.addEventListener('click',()=>act({type:'free',appt:a.id}));ac.append(f)}
+      if(a.date<=S.now.date){const ns=el('button',null,'Non si è presentata');ns.type='button';ns.addEventListener('click',()=>act({type:'noshow',appt:a.id}));ac.append(ns)}
+      if(c&&c.noShow>0)k.insertBefore(el('span','st wait',`Mancate presenze: ${c.noShow} · riceve due promemoria`),ac);
       const x=el('button',null,'Annulla e avvisa la cliente');x.type='button';x.addEventListener('click',()=>act({type:'cancel',appt:a.id}));ac.append(x);k.append(ac);row.append(k)}
     else if(b){const x=el('button','blk','Bloccato');x.type='button';x.setAttribute('aria-label',ft(m)+' bloccato: libera');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
     else{const x=el('button','free','Libero');x.type='button';x.setAttribute('aria-label',ft(m)+' libero: blocca');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
     sl.append(row)}
+  /* clienti dell'operatrice */
+  const cb=$('clients');cb.innerHTML='';const mineC=Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  if(!mineC.length)cb.append(el('p','empty','Nessuna cliente.'));
+  mineC.slice(0,200).forEach(([ph,c])=>{const row=el('div','cl'),h=el('div','r');h.append(el('b',null,c.name),el('span','note',ph));
+    const nx=S.appts.filter(a=>a.phone===ph&&a.status!=='cancelled'&&a.status!=='noshow'&&a.date>=S.now.date).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start)[0];
+    if(nx)h.append(el('span','note','prossimo: '+long(nx.date)+' '+ft(nx.start)));row.append(h);
+    const r=el('div','r'),patch=q=>act({type:'client',phone:ph,patch:q});
+    const st=el('button','tog',c.storica?'Storica':'Nuova');st.type='button';st.setAttribute('aria-pressed',!!c.storica);st.setAttribute('aria-label',`${c.name}: cliente storica`);st.addEventListener('click',()=>patch({storica:!c.storica}));r.append(st);
+    const stepper=(label,val,key,min,max,cls)=>{const s=el('span','stp');s.append(el('span',null,label));const m=el('button',null,'−');m.type='button';m.setAttribute('aria-label',`${c.name}: ${label} meno`);m.disabled=val<=min;m.addEventListener('click',()=>patch({[key]:val-1}));const b=el('b',cls,String(val));const pl=el('button',null,'+');pl.type='button';pl.setAttribute('aria-label',`${c.name}: ${label} più`);pl.disabled=val>=max;pl.addEventListener('click',()=>patch({[key]:val+1}));s.append(m,b,pl);return s};
+    r.append(stepper('Flessibilità',c.flex,'flex',1,5),stepper('Mancate presenze',c.noShow,'noShow',0,99,c.noShow?'ns':''));row.append(r);
+    const band=(c.am+c.pm<2||c.am===c.pm)?'non ancora nota':c.am>c.pm?'mattina':'pomeriggio';
+    row.append(el('div','note',`Fascia preferita: ${band} · Trattamento abituale: ${c.usual?svc(c.usual).name:'non ancora noto'}`));cb.append(row)});
   /* mese */
   const mo=$('month');mo.innerHTML='';
   for(let i=0;i<28;i++){const d=add(S.now.date,i),x=(S.avail[op]||{})[d]||[],h=k=>x.some(([f])=>k==='am'?f<780:f>=780),r=el('div','mrow');r.append(el('span',null,long(d)));const g=el('div');g.style.display='flex';g.style.gap='4px';
     [['am','Mattina'],['pm','Pomeriggio']].forEach(([k,l])=>{const b=el('button',null,l);b.type='button';b.setAttribute('aria-pressed',h(k));b.setAttribute('aria-label',`${long(d)}, ${l}`);b.addEventListener('click',()=>act({type:'half',op,date:d,half:k,on:!h(k)}));g.append(b)});r.append(g);mo.append(r)}
 }
+$('gateForm').addEventListener('submit',e=>{e.preventDefault();code=$('gateCode').value;try{localStorage.setItem('ll-code',code)}catch(x){}call('state')});
+$('setupForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('setupCode').value;if(v.length<6){$('err').textContent='Il codice deve avere almeno 6 caratteri.';return}await call('action',{type:'setcode',code:v});code=v;try{localStorage.setItem('ll-code',code)}catch(x){}$('setupCode').value='';call('state')});
+$('impBtn').addEventListener('click',()=>{const rows=$('impTxt').value.split('\n').map(l=>l.split(/[;\t,]/).map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({name:x[0],phone:x[1],storica:!/^(no|n|nuova)$/i.test(x[2]||'')}));if(!rows.length){$('err').textContent='Nessuna riga valida: servono almeno nome e telefono.';return}$('impTxt').value='';act({type:'import',op,rows})});
 function sendMsg(t){t=t.trim();if(!t)return;$('txt').value='';call('message',{phone,text:t})}
 $('form').addEventListener('submit',e=>{e.preventDefault();sendMsg($('txt').value)});
 $('who').addEventListener('change',e=>{if(e.target.value==='new'){phone='+39 347 '+String(Math.floor(100+Math.random()*900))+' '+String(Math.floor(1000+Math.random()*9000))}else phone=e.target.value;draw()});

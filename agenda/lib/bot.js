@@ -33,10 +33,12 @@ const describe = c => ({ idle: 'nessuna richiesta in corso', pick: 'il sistema h
 
 // ---------- trattamento ----------
 // Completa il trattamento con quello che la cliente ha detto finora; se manca qualcosa restituisce la domanda da fare.
-function resolveService(state, r, d, allowed) {
+function resolveService(state, r, d, allowed, cl) {
   if (r.service) d.service = r.service;
+  else if (r.usual && cl && cl.usual) d.service = cl.usual;
   for (const k of ['cat', 'kind', 'type']) if (r[k]) d[k] = r[k];
   if (!d.service && d.cat === 'ext' && d.kind && d.type) d.service = `${d.kind}-${d.type}`;
+  if (!d.service && d.cat === 'ext' && d.kind === 're' && cl && cl.usual && cl.usual.startsWith('re-')) d.service = cl.usual;   // “un refill” = il suo solito
   if (d.service) return null;
   if (d.cat === 'ext') {
     if (!d.kind) return 'Per le extension ciglia: è una prima applicazione o un refill?';
@@ -49,7 +51,15 @@ function resolveService(state, r, d, allowed) {
 
 // ---------- proposta degli orari ----------
 function propose(state, phone, d, intro) {
-  const c = convo(state, phone), res = C.search(state, d.op, d.min, d.pref || {}, d.apptId);
+  const c = convo(state, phone), cl = who(state, phone), p = d.pref = d.pref || {};
+  if (d.kind === 'book' && !Object.keys(p).length && cl && C.bandOf(cl)) p.band = C.bandOf(cl);      // nessuna indicazione: parte dalla fascia che sceglie di solito
+  if (p.date && p.time != null && d.kind !== 'opmove') {                                            // ha chiesto un giorno e un'ora precisi
+    const on = opName(state, d.op);
+    if (C.freeStarts(state, d.op, p.date, d.min, d.apptId).includes(p.time)) { c.data = { ...d, options: [] }; return choose(state, phone, { op: d.op, date: p.date, start: p.time, min: d.min }); }
+    intro = `${C.fmtWhen(p.date, p.time)} non c’è disponibilità con ${on}. Gli orari più vicini sono:`;
+  }
+  const res = C.search(state, d.op, d.min, p, d.apptId);
+  if (p.date && p.time != null) { res.fit = [...res.fit, ...res.rest].slice(0, 12); res.rest = []; }
   const cur = d.apptId && state.appts.find(x => x.id === d.apptId), same = x => !(cur && x.date === cur.date && x.start === cur.start);   // mai riproporre l'orario attuale
   res.fit = res.fit.filter(same); res.rest = res.rest.filter(same);
   c.step = 'pick'; c.fails = 0;
@@ -69,18 +79,20 @@ function giveUp(state, phone) {
   const tail = d.kind === 'move' ? ' Intanto il tuo appuntamento resta confermato.' : d.kind === 'opmove' ? ' L’appuntamento resta in sospeso finché non ne confermi uno.' : '';
   say(state, phone, `Non ho altri orari liberi nelle prossime settimane. Avviso ${o}: ti propone lei nuove date.${tail}`);
   C.notice(state, d.op, `${cl ? cl.name : phone}: nessun orario accettato per ${sName(state, d.service)}. Va ricontattata.`);
+  if (d.kind === 'opmove') C.bumpFlex(state, phone, -1);
   reset(state, phone);
 }
 function choose(state, phone, o) {
-  const d = convo(state, phone).data, cl = who(state, phone), on = opName(state, d.op);
+  const c0 = convo(state, phone), d = c0.data, cl = who(state, phone), on = opName(state, d.op);
   if (!C.freeStarts(state, o.op, o.date, o.min, d.apptId).includes(o.start)) return propose(state, phone, d, 'Quell’orario è appena stato occupato. Ecco gli altri:');
   if (d.kind === 'book') {
-    C.book(state, { opId: d.op, phone, service: d.service, date: o.date, start: o.start });
+    C.book(state, { opId: d.op, phone, service: d.service, date: o.date, start: o.start }); C.learnBooking(state, phone, d.service, o.start);
     say(state, phone, `Prenotato: ${sName(state, d.service)}\n${C.fmtWhen(o.date, o.start)} con ${on}, in ${ADDRESS}.\nTi scrivo il giorno prima per ricordartelo.`);
     C.notice(state, d.op, `Nuovo appuntamento: ${cl.name}, ${sName(state, d.service)}, ${C.fmtWhen(o.date, o.start)}.`);
   } else {
     const a = state.appts.find(x => x.id === d.apptId), old = C.fmtWhen(a.date, a.start);
     C.moveAppt(state, a, o.date, o.start, d.kind === 'opmove' && a.blockAfter);
+    if (d.kind === 'opmove' && (d.pos || 0) <= 3 && !d.refused) C.bumpFlex(state, phone, 1);      // ha accettato subito un cambio chiesto da noi
     say(state, phone, `Fatto: ${sName(state, a.service)} spostato a ${C.fmtWhen(o.date, o.start)} con ${on}.${d.kind === 'opmove' ? ' Grazie della disponibilità!' : ''}`);
     C.notice(state, d.op, `${cl.name} ha spostato ${sName(state, a.service)} da ${old} a ${C.fmtWhen(o.date, o.start)}.`);
   }
@@ -90,7 +102,7 @@ function choose(state, phone, o) {
 // ---------- percorsi ----------
 function startBook(state, phone, r, d = {}) {
   const cl = who(state, phone), c = convo(state, phone), mine = C.op(state, cl.op).services;
-  const ask = resolveService(state, r, d, mine);
+  const ask = resolveService(state, r, d, mine, cl);
   d.pref = { ...(d.pref || {}), ...prefOf(r) };
   if (ask) { c.step = 'svc'; c.data = d; return say(state, phone, ask); }
   if (!mine.includes(d.service)) {              // il trattamento lo fa un'altra operatrice: decide chi lo prende
@@ -151,6 +163,11 @@ export function sendReminder(state, a) {
   a.reminded = true; c.step = 'reminder'; c.data = { apptId: a.id };
   say(state, a.phone, `Ciao ${cl.name}, ti ricordo l’appuntamento di domani, ${C.fmtWhen(a.date, a.start)}, con ${opName(state, a.op)} (${sName(state, a.service)}).\nConfermi? Puoi anche chiedermi di spostarlo o annullarlo.`);
 }
+export function sendSecondReminder(state, a) {
+  const cl = who(state, a.phone), c = convo(state, a.phone);
+  a.reminded2 = true; c.step = 'reminder'; c.data = { apptId: a.id, today: true };
+  say(state, a.phone, `Ciao ${cl.name}, ti aspettiamo oggi alle ${C.fmtTime(a.start)} con ${opName(state, a.op)} (${sName(state, a.service)}). Mi confermi che ci sei?`);
+}
 export function startOpMove(state, a) {
   const cl = who(state, a.phone);
   say(state, a.phone, `Ciao ${cl.name}, ${opName(state, a.op)} ha dovuto modificare i suoi orari: l’appuntamento di ${C.fmtWhen(a.date, a.start)} (${sName(state, a.service)}) va spostato. Ci scusiamo per il disagio.`);
@@ -175,8 +192,8 @@ export async function handle(state, phone, text, auth) {
     if (r.intent === 'cancel') return startCancel(state, phone);
     if (r.choice && o[r.choice - 1]) return choose(state, phone, o[r.choice - 1]);
     if (r.time != null || r.date) { const m = o.filter(x => (r.time == null || x.start === r.time) && (!r.date || x.date === r.date)); if (m.length === 1) return choose(state, phone, m[0]); }
-    if (hasPref(r)) return propose(state, phone, { ...d, pref: prefOf(r) });
-    if (r.intent === 'none' || r.intent === 'no') return page(state, phone, 'Ecco altri orari:');
+    if (hasPref(r)) return propose(state, phone, { ...d, pref: r.time != null && !r.date && o.length && o.every(x => x.date === o[0].date) ? { ...prefOf(r), date: o[0].date } : prefOf(r) });
+    if (r.intent === 'none' || r.intent === 'no') { d.refused = true; return page(state, phone, 'Ecco altri orari:'); }
     if (r.intent === 'yes' && o.length === 1) return choose(state, phone, o[0]);
     if (++c.fails >= 2) { C.notice(state, d.op, `${cl.name} non riesce a scegliere un orario per ${sName(state, d.service)}: va ricontattata.`); reset(state, phone); return say(state, phone, `Ti faccio rispondere direttamente da ${opName(state, d.op)}.`); }
     return say(state, phone, 'Non ho capito quale orario preferisci. Rispondi con 1, 2 o 3, scrivi “nessuno” per vederne altri, oppure dimmi giorno e ora.');
@@ -190,8 +207,8 @@ export async function handle(state, phone, text, auth) {
     const a = state.appts.find(x => x.id === c.data.apptId);
     if (r.intent === 'move') return startMove(state, phone, r);
     if (r.intent === 'cancel' || r.intent === 'no') return startCancel(state, phone);
-    if (r.intent === 'yes') { a.status = 'confirmed'; C.notice(state, a.op, `${cl.name} ha confermato l’appuntamento di ${C.fmtWhen(a.date, a.start)}.`); reset(state, phone); return say(state, phone, 'Perfetto, a domani!'); }
-    return say(state, phone, 'Mi confermi l’appuntamento di domani? Rispondi sì, oppure dimmi se vuoi spostarlo o annullarlo.');
+    if (r.intent === 'yes') { a.status = 'confirmed'; C.notice(state, a.op, `${cl.name} ha confermato l’appuntamento di ${C.fmtWhen(a.date, a.start)}.`); const today = c.data.today; reset(state, phone); return say(state, phone, today ? 'Perfetto, a più tardi!' : 'Perfetto, a domani!'); }
+    return say(state, phone, 'Mi confermi l’appuntamento? Rispondi sì, oppure dimmi se vuoi spostarlo o annullarlo.');
   }
   if (c.step === 'svc') return startBook(state, phone, r, c.data);
   if (c.step === 'pref') {

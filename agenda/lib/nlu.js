@@ -7,7 +7,7 @@ const WD = { domenica: 0, lunedi: 1, martedi: 2, mercoledi: 3, giovedi: 4, vener
 const MO = { gennaio: 1, febbraio: 2, marzo: 3, aprile: 4, maggio: 5, giugno: 6, luglio: 7, agosto: 8, settembre: 9, ottobre: 10, novembre: 11, dicembre: 12 };
 const hm = (h, m) => Number(h) * 60 + Number(m || 0);
 
-export function empty() { return { intent: 'unknown', service: null, cat: null, kind: null, type: null, date: null, dateFrom: null, band: null, from: null, to: null, time: null, choice: null, name: null }; }
+export function empty() { return { intent: 'unknown', service: null, cat: null, kind: null, type: null, date: null, dateFrom: null, band: null, from: null, to: null, time: null, choice: null, name: null, usual: false }; }
 
 export function parseRules(text, today) {
   const t = norm(text), r = empty();
@@ -38,6 +38,7 @@ export function parseRules(text, today) {
   } else if (/sopraccigli/.test(t)) r.cat = 'brow';
   if ((r.service || r.cat) && ['unknown', 'greet', 'yes'].includes(r.intent)) r.intent = 'book';
 
+  if (/\b(il |al )?solito\b|come sempre|come l altra volta|come l ultima volta/.test(t)) { r.usual = true; if (['unknown', 'greet', 'yes'].includes(r.intent)) r.intent = 'book'; }
   // giorno
   let m;
   if (/\boggi\b/.test(t)) r.date = today;
@@ -66,7 +67,7 @@ export function parseRules(text, today) {
 const cap = s => s.split(/\s+/).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ');
 function ymd(today, mo, d) { let y = Number(today.slice(0, 4)); const c = `${y}-${pad(mo)}-${pad(d)}`; return c < today ? `${y + 1}-${pad(mo)}-${pad(d)}` : c; }
 export const asName = text => { const w = text.trim().replace(/[^A-Za-zÀ-ÿ\s]/g, '').split(/\s+/).filter(Boolean).slice(0, 2); return w.length ? cap(w.join(' ')) : null; };
-export const hasInfo = r => r.intent !== 'unknown' || r.service || r.cat || r.date || r.dateFrom || r.band || r.from != null || r.to != null || r.time != null || r.choice || r.name;
+export const hasInfo = r => r.intent !== 'unknown' || r.service || r.cat || r.date || r.dateFrom || r.band || r.from != null || r.to != null || r.time != null || r.choice || r.name || r.usual;
 
 // --- modello AI (opzionale): stessi campi, restituiti come JSON ---
 export let aiLast = null;   // esito dell'ultima chiamata: 'ok', 'card' (manca il metodo di pagamento), 'error'

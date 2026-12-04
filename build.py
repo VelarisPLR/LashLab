@@ -144,7 +144,7 @@ def price_html(slug, h='h2'):
     return out
 def from_price(slug):
     if slug not in PRICES: return ''
-    return f'<span class="from">da € {min(p for _, rows in PRICES[slug][:1] for _, p in rows)}</span>'
+    return f'<span class="from">da € {PRICES[slug][0][1][0][1]}</span>'
 def listino():
     return ''.join(price_html(k) for k in PRICES) + '<p class="note">Per laminazione ciglia, microneedling, trucco permanente e unghie il prezzo viene indicato in consulenza.</p>'
 def price_ld(slug, path):

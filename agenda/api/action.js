@@ -1,6 +1,7 @@
 // Azioni delle operatrici e comandi del simulatore.
 import { load, save, view, send, body, role, deny, setCode, setOpCode } from '../lib/http.js';
 import * as C from '../lib/core.js';
+import { randomBytes } from 'node:crypto';
 import { onTaken, sendReminder, sendSecondReminder, startOpMove, opCancel, opBooked, opMoved } from '../lib/bot.js';
 export default async function handler(req, res) {
   try {
@@ -9,7 +10,7 @@ export default async function handler(req, res) {
     if (a.type === 'setcode') { if (state.auth) return send(res, 409, { error: 'Il codice è già stato impostato' }); if (String(a.code || '').length < 6) return send(res, 400, { error: 'Il codice deve avere almeno 6 caratteri' }); setCode(state, a.code); await save(state); return send(res, 200, view(state, req, 'admin')); }
     const who = role(state, req); if (!who) return deny(res);
     if (who !== 'admin') {   // un'operatrice agisce solo sulla propria agenda e sulle proprie clienti
-      if (!['take', 'half', 'block', 'free', 'cancel', 'noshow', 'client', 'import', 'addappt', 'moveappt'].includes(a.type)) return send(res, 403, { error: 'Azione riservata a chi amministra il sistema' });
+      if (!['take', 'half', 'block', 'free', 'cancel', 'noshow', 'client', 'import', 'addappt', 'moveappt', 'calkey'].includes(a.type)) return send(res, 403, { error: 'Azione riservata a chi amministra il sistema' });
       a.op = who;
       if (a.appt && !state.appts.some(x => x.id === a.appt && x.op === who)) return send(res, 403, { error: 'Appuntamento di un’altra operatrice' });
       if (a.type === 'client' && (state.clients[String(a.phone || '')] || {}).op !== who) return send(res, 403, { error: 'Cliente di un’altra operatrice' });
@@ -25,12 +26,13 @@ export default async function handler(req, res) {
       case 'reminders': { C.remindersDue(state).forEach(x => sendReminder(state, x)); C.secondReminders(state).forEach(x => sendSecondReminder(state, x)); break; }
       case 'addappt': { if (!isOp(a.op)) break; const r = C.manualBook(state, { opId: a.op, phone: a.phone, name: a.name, service: a.service, date: a.date, start: a.start }); if (r.error) return send(res, 400, { error: r.error }); opBooked(state, r.appt); break; }
       case 'moveappt': { const r = C.manualMove(state, a.appt, a.date, a.start); if (r.error) return send(res, 400, { error: r.error }); opMoved(state, r.appt, r.old); break; }
+      case 'calkey': { if (!isOp(a.op)) break; (state.cal = state.cal || {})[a.op] = randomBytes(24).toString('base64url'); break; }
       case 'noshow': { const x = C.markNoShow(state, a.appt); if (x) C.notice(state, x.op, `${(state.clients[x.phone] || {}).name || x.phone} segnata come non presentata: d’ora in poi riceve due promemoria.`); break; }
       case 'client': { C.patchClient(state, String(a.phone || ''), a.patch || {}); break; }
       case 'import': { if (!isOp(a.op) || !Array.isArray(a.rows)) break; const n = C.importClients(state, a.op, a.rows); C.notice(state, a.op, `Elenco caricato: ${n} clienti aggiunte o aggiornate.`); break; }
       case 'tick': { const n = C.now(state), m = n.min + (Number(a.minutes) || 0), d = Math.floor(m / 1440); C.setClock(state, C.addDays(n.date, d), ((m % 1440) + 1440) % 1440); break; }
       case 'realtime': { state.clock = null; break; }
-      case 'reset': { const auth = state.auth, opAuth = state.opAuth; state = C.seed(); state.auth = auth; state.opAuth = opAuth; break; }
+      case 'reset': { const auth = state.auth, opAuth = state.opAuth, cal = state.cal; state = C.seed(); state.auth = auth; state.opAuth = opAuth; state.cal = cal; break; }
       default: return send(res, 400, { error: 'Azione sconosciuta' });
     }
     await save(state); send(res, 200, view(state, req, who));

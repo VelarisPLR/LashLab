@@ -206,6 +206,7 @@ body.busy .pill,body.busy .sm{opacity:.6}
 
     <div data-scr="or" class="ops">
       <div class="box"><h2>Orari di servizio</h2><p class="note">Segna quando lavori nei prossimi 60 giorni: alle clienti vengono proposti solo questi orari. Per chiudere una sola ora, usa “Blocca” nell’agenda.</p><div id="month"></div></div>
+      <div class="box"><h2>Calendario dell’iPhone</h2><p class="note">Vedi i tuoi appuntamenti nell’app Calendario, accanto ai tuoi impegni. È in sola lettura e si aggiorna da solo ogni tanto: per modifiche usa sempre questo pannello.</p><div id="calBox" style="display:grid;gap:8px;margin-top:10px"></div></div>
     </div>
   </div></section>
 </main>
@@ -362,6 +363,14 @@ function draw(){
         btn('pill gold','Fissa un appuntamento',()=>openAdd({phone:ph})));
       row.append(k)}
     cb.append(row)});
+  /* ---------- calendario in abbonamento ---------- */
+  {const cb=$('calBox'),k=(S.cal||{})[op];cb.innerHTML='';
+    if(!k)cb.append(btn('pill gold','Crea il collegamento',()=>act({type:'calkey',op},'Collegamento creato.')));
+    else{const path=location.host+'/api/cal?op='+encodeURIComponent(op)+'&k='+k,a=el('a','pill gold','Aggiungi al Calendario');a.href='webcal://'+path;a.style.cssText='display:grid;place-items:center;text-decoration:none';
+      cb.append(a,el('p','note','Tocca dal tuo iPhone e conferma “Abbonati”. Va fatto una volta sola.'),
+        btn('pill','Copia il link',async()=>{try{await navigator.clipboard.writeText('https://'+path);toast('Link copiato.')}catch(e){toast('Copia non riuscita: tieni premuto sul pulsante dorato e scegli “Copia link”.',true)}}));
+      if(pend&&pend.cal){const c=el('div','cnf'),g=el('div');g.style.cssText='display:flex;gap:8px;flex-wrap:wrap';c.append(el('span',null,'Il vecchio link smette di funzionare: dovrai abbonarti di nuovo dal telefono. Usalo se il link è finito in mani sbagliate.'));g.append(btn('pill danger','Sì, rigenera',async()=>{pend=null;await act({type:'calkey',op},'Nuovo link creato: abbonati di nuovo dal telefono.')}),btn('pill','No',()=>{pend=null;draw()}));c.append(g);cb.append(c)}
+      else cb.append(btn('lnk','Rigenera il link',()=>{pend={cal:1};draw()}))}}
   /* ---------- orari ---------- */
   const mo=$('month');mo.innerHTML='';
   for(let i=0;i<DAYS;i++){const d=add(today,i),t=dt(d),x=(S.avail[op]||{})[d]||[],has=k=>x.some(([f])=>k==='am'?f<780:f>=780);

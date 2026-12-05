@@ -2,39 +2,127 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>LashLab Agenda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f8f0e5,#140d09);--panel:light-dark(#fffaf2,#1f1610);--band:light-dark(#f0e1cc,#281c14);--ink:light-dark(#1f1712,#f6ead9);--soft:light-dark(#5f4a3b,#cdb79e);--line:light-dark(#e3cfb3,#3a2c20);--gold:#d1a619;--gl:#f8eab0;--esp:#160e09;--ok:light-dark(#2f6b3f,#8fd3a0);--warn:light-dark(#8f4318,#f0a160)}
+:root{color-scheme:light dark;--bg:light-dark(#f8f0e5,#140d09);--panel:light-dark(#fffaf2,#1f1610);--band:light-dark(#f0e1cc,#281c14);--ink:light-dark(#1f1712,#f6ead9);--soft:light-dark(#5f4a3b,#cdb79e);--line:light-dark(#e3cfb3,#3a2c20);--gold:#d1a619;--gl:#f8eab0;--esp:#160e09;--ok:light-dark(#2f6b3f,#8fd3a0);--warn:light-dark(#8f4318,#f0a160);--navh:64px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Jost,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;line-height:1.1;margin:0}
-button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.note{font-size:13px;color:var(--soft);margin:0}
-.pill{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent}
+[hidden]{display:none!important}
+.note{font-size:14px;color:var(--soft);margin:0}
+.pill{min-height:48px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent}
 .pill.gold{background:linear-gradient(120deg,var(--gl),var(--gold));color:#1f1712;border-color:transparent;font-weight:500}
+.pill.danger{border-color:var(--warn);color:var(--warn)}
 .pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.top{background:var(--esp);color:#f6ead9;padding:16px max(4vw,14px)}
+.pill:disabled{opacity:.4;cursor:default}
+.lnk{background:none;border:0;text-decoration:underline;min-height:44px;padding:0 4px;color:inherit}
+/* intestazione */
+.top{background:var(--esp);color:#f6ead9;padding:14px max(4vw,14px)}
 .top .in{max-width:1280px;margin:0 auto;display:grid;gap:10px}
-.top h1{font-size:clamp(26px,3.6vw,36px)}
+.top h1{font-size:clamp(24px,3.4vw,34px)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar .pill{border-color:#6b5544;color:#f6ead9}.bar .pill.gold{color:#1f1712}
 .tag{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid #6b5544;color:#d9c5ad}
 .tag.on{border-color:var(--gold);color:var(--gl)}
-#err{color:#ffb4a0;font-size:14px;min-height:0}
-.tabs{display:none;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-.tabs button{flex:1;min-height:48px;border:0;background:transparent;border-bottom:3px solid transparent}
-.tabs button[aria-selected=true]{border-bottom-color:var(--gold);font-weight:500}
-.dot{display:none;width:9px;height:9px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:middle}.dot.on{display:inline-block}
-.work{max-width:1280px;margin:0 auto;padding:18px max(4vw,14px) 48px;display:grid;grid-template-columns:minmax(0,410px) minmax(0,1fr);gap:22px;align-items:start}
-@media(max-width:900px){.tabs{display:flex}.work{grid-template-columns:1fr}.work>[hidden]{display:none}}
-@media(min-width:901px){.work>[hidden]{display:block}#pChat{position:sticky;top:14px}}
-.phone{background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto auto;height:min(82svh,720px)}
+#ctl summary{color:#d9c5ad}#ctl .box{background:#211710;border-color:#3a2c20;color:#f6ead9;margin-top:10px}#ctl .note{color:#bda88f}
+details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:500}
+.me{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.oprole .adm{display:none!important}
+/* struttura */
+.work{max-width:1280px;margin:0 auto;padding:16px max(4vw,14px) calc(var(--navh) + 96px);display:grid;grid-template-columns:1fr;gap:22px;align-items:start}
+@media(min-width:901px){.work{padding-bottom:48px}.admrole .work{grid-template-columns:minmax(0,410px) minmax(0,1fr)}#pChat{position:sticky;top:14px}.oprole .work{max-width:760px}}
+@media(max-width:900px){.work>.off{display:none}}
+.ops{display:grid;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.box h2{font-size:24px;margin-bottom:6px}
+.scrT{font-size:30px;margin:2px 0 0}
+.empty{color:var(--soft);margin:10px 0 0}
+/* navigazione: in basso su telefono (a portata di pollice), in alto su schermi grandi */
+#nav{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px}
+#nav button{flex:1;min-height:56px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;gap:0;font-size:13px;line-height:1.1;color:var(--soft);position:relative;padding:4px 2px}
+#nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nav button[aria-current=page]{background:var(--ink);color:var(--bg);font-weight:500}
+#nav .bdg{position:absolute;top:4px;left:calc(50% + 6px);min-width:20px;height:20px;border-radius:10px;background:var(--warn);color:#fff;font-size:12px;font-weight:500;display:grid;place-items:center;padding:0 5px}
+@media(max-width:900px){#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;border-width:1px 0 0;padding:4px 6px calc(4px + env(safe-area-inset-bottom))}}
+@media(min-width:901px){#nav{position:sticky;top:8px;z-index:5}#nav .mob{display:none}}
+/* agenda */
+.dayhead{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;text-align:center}
+.dayhead h2{font-size:26px;margin:0}.dayhead small{display:block;font:500 14px Jost,sans-serif;color:var(--soft);margin-top:2px}
+.rnd{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:22px;line-height:1}
+.rnd:disabled{opacity:.3;cursor:default}
+.jump{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}.jump label{margin-left:auto}
+.jump input{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;max-width:170px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.week button{min-height:58px;border-radius:12px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;gap:0;padding:4px 0;line-height:1.1}
+.week button span{font-size:12px;color:var(--soft)}.week button b{font-size:18px;font-weight:500}
+.week button i{font-style:normal;font-size:11px;color:var(--soft);min-height:13px}
+.week button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.week button[aria-pressed=true] span,.week button[aria-pressed=true] i{color:inherit}
+.week button:disabled{opacity:.3;cursor:default}.week button.closed b{font-weight:400;color:var(--soft)}
+.sum{margin:12px 0 2px;font-size:15px;color:var(--soft)}
+.todo{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--warn);border-radius:14px;padding:10px 14px;background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.tl{display:grid;gap:8px;margin-top:10px}
+.ap{border-radius:14px;background:var(--band);border-left:5px solid var(--gold);overflow:hidden}
+.ap.ok{border-left-color:var(--ok)}.ap.mv{border-left-color:var(--warn)}
+.ap>button{width:100%;text-align:left;border:0;background:transparent;display:grid;grid-template-columns:76px 1fr 24px;gap:10px;align-items:center;padding:12px 12px 12px 14px;min-height:72px}
+.ap time{font-variant-numeric:tabular-nums;font-size:22px;font-weight:500;line-height:1.05}.ap time small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.ap .nm{font-size:19px;font-weight:500;line-height:1.2}.ap .sv{font-size:14px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{font-size:13px;font-weight:500;padding:2px 9px;border-radius:999px;border:1px solid currentColor}
+.chip.ok{color:var(--ok)}.chip.wait{color:var(--warn)}.chip.nu{color:var(--soft)}
+.chev{font-size:18px;color:var(--soft);transition:transform .15s}.ap>button[aria-expanded=true] .chev{transform:rotate(180deg)}
+.pan{padding:4px 14px 14px;display:grid;gap:8px;border-top:1px solid var(--line)}
+.pan .row{display:flex;flex-wrap:wrap;gap:8px}.pan .row .pill{flex:1 1 140px}
+.fr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 8px;border:1px dashed var(--line);border-radius:14px;padding:8px 8px 8px 14px;color:var(--soft)}
+.fr b{font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink)}.fr>span:first-child,.bl>span:first-child{display:grid;line-height:1.2;font-size:14px}.fr b,.bl b{white-space:nowrap;font-size:17px;font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink)}.jump *{white-space:nowrap}
+.fr .sm,.bl .sm{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:15px}
+.fr .slots{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+.fr .slots button{min-height:44px;min-width:68px;border-radius:10px;border:1px solid var(--line);background:transparent;font-variant-numeric:tabular-nums}
+.bl{display:flex;align-items:center;gap:10px;justify-content:space-between;border-radius:14px;padding:8px 8px 8px 14px;color:var(--soft);border:1px solid var(--line);background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 60%,transparent) 8px 9px)}
+.fab{position:fixed;right:max(4vw,14px);bottom:calc(var(--navh) + 18px + env(safe-area-inset-bottom));z-index:15;box-shadow:0 6px 20px rgb(0 0 0/.25);min-height:54px;font-size:17px}
+@media(min-width:901px){.fab{position:static;box-shadow:none;justify-self:start}}
+/* moduli */
+.man{display:grid;gap:10px}.man label{display:grid;gap:4px;font-size:15px;font-weight:500}
+.man select,.man input,.man textarea,.srch{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:0 12px;width:100%;font-size:17px;font-weight:400}
+.man .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.man textarea{min-height:110px;padding:10px 12px;font:14px/1.4 ui-monospace,Menlo,monospace}
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);padding:20px;width:min(520px,100% - 24px);max-height:92svh}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+@media(max-width:600px){dialog{margin:auto auto 0;width:100%;max-width:none;border-radius:22px 22px 0 0;border-width:1px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.dh h2{font-size:26px}
+/* avvisi */
+.rq{border:1px solid var(--warn);border-radius:14px;padding:14px;display:grid;gap:8px;margin-top:10px}
+.rq.done{border-color:var(--line);color:var(--soft)}
+.nt{padding:10px 0;border-bottom:1px solid var(--line)}.nt:last-child{border:0}.nt small{display:block;color:var(--soft);font-size:13px}
+/* clienti */
+.cl{border-bottom:1px solid var(--line)}.cl:last-child{border:0}
+.cl>button{width:100%;text-align:left;border:0;background:transparent;display:grid;grid-template-columns:1fr 24px;gap:8px;align-items:center;padding:12px 0;min-height:64px}
+.cl .nm{font-size:18px;font-weight:500}.cl .sv{font-size:14px;color:var(--soft)}
+.cl>button[aria-expanded=true] .chev{transform:rotate(180deg)}
+.card{display:grid;gap:12px;padding:2px 0 16px}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fld>span:first-child{font-weight:500}.fld small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.stp{display:inline-flex;align-items:center;gap:6px}
+.stp button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:22px;line-height:1}
+.stp button:disabled{opacity:.3}.stp b{min-width:26px;text-align:center;font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{min-height:48px;padding:0 16px;border:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:500}
+/* orari */
+.wk{font:500 15px Jost,sans-serif;color:var(--soft);margin:16px 0 4px;text-transform:none}
+.orow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.orow>span{font-size:16px}.orow.we>span{color:var(--soft)}
+.orow button{min-height:48px;min-width:112px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:transparent;font-size:15px;color:var(--soft)}
+.orow button[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 26%,transparent);border-color:var(--gold);color:var(--ink);font-weight:500}
+.cnf{grid-column:1/-1;border:1px solid var(--warn);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+/* simulatore */
+.phone{background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto auto;height:min(78svh,720px)}
 .ph-head{background:var(--esp);color:#f6ead9;padding:12px 14px;display:grid;gap:8px}
 .ph-head label{font-size:13px;color:#cdb79e;display:grid;gap:4px}
 .ph-head select{min-height:44px;border-radius:10px;border:1px solid #6b5544;background:#241810;color:#f6ead9;padding:0 10px;width:100%}
@@ -44,86 +132,43 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .m.cli{align-self:flex-end;background:var(--esp);color:#f6ead9;border-bottom-right-radius:4px}
 .hint{align-self:center;font-size:13px;color:var(--soft);text-align:center;padding:20px 10px}
 .sugg{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
-.sugg button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--soft)}
+.sugg button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--soft)}
 .send{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
-.send input{flex:1;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
-.ops{display:grid;gap:16px}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
-.box h2{font-size:24px;margin-bottom:4px}
-.who{display:flex;gap:8px;flex-wrap:wrap}
-.rq{border:1px solid var(--warn);border-radius:12px;padding:12px;display:grid;gap:8px;margin-top:10px}
-.rq.done{border-color:var(--line);color:var(--soft)}
-.nt{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.nt:last-child{border:0}
-.empty{color:var(--soft);margin:8px 0 0}
-.days{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
-.days button{flex:none;min-width:64px;min-height:56px;border-radius:12px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;line-height:1.15;padding:4px 8px}
-.days button small{color:var(--soft);font-size:12px}
-.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.days button[aria-pressed=true] small{color:inherit}
-.days button.off{opacity:.55}
-.av{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
-.sl{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:start;border-bottom:1px solid var(--line);padding:5px 0;min-height:46px}
-.sl time{font-variant-numeric:tabular-nums;color:var(--soft);padding-top:8px}
-.free{justify-self:start;min-height:36px;padding:0 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--soft)}
-.blk{min-height:36px;width:100%;text-align:left;padding:0 12px;border-radius:10px;border:1px solid var(--line);color:var(--soft);background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 60%,transparent) 8px 9px)}
-.bk{border-radius:10px;padding:9px 12px;background:var(--band);border-left:3px solid var(--gold);display:grid;gap:2px}
-.bk.ok{border-left-color:var(--ok)}.bk.mv{border-left-color:var(--warn)}
-.bk small{color:var(--soft)}.st{font-size:13px;font-weight:500}.st.ok{color:var(--ok)}.st.wait{color:var(--warn)}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.acts button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:13px;color:var(--soft)}
-.month{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px;margin-top:10px}
-.mrow{display:flex;align-items:center;gap:6px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
-.mrow span{font-size:14px}
-.mrow button{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;color:var(--soft)}
-.mrow button[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 24%,transparent);border-color:var(--gold);color:var(--ink)}
-#ctl summary{color:#d9c5ad}
-details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.send input{flex:1;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
+/* accesso e messaggi di esito */
 #gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;place-items:center;padding:20px}
 #gate.on{display:grid}
 #gate form{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;display:grid;gap:12px;max-width:380px;width:100%}
-#gate input,.imp textarea{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 14px;width:100%;font-size:16px}
+#gate input{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 14px;width:100%;font-size:17px}
 #setup{background:#3a2412;color:#f8eab0;padding:10px max(4vw,14px);display:none}
 #setup.on{display:block}#setup form{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#setup input{min-height:44px;border-radius:999px;border:1px solid #6b5544;background:#241810;color:#f6ead9;padding:0 14px;font-size:16px}
-.cl{border-bottom:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.cl:last-child{border:0}
-.cl .r{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
-.stp{display:inline-flex;align-items:center;gap:4px}
-.stp button,.tog{min-width:36px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:transparent;padding:0 10px}
-.tog[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 24%,transparent);border-color:var(--gold)}
-.stp b{min-width:18px;text-align:center;font-weight:500}
-.ns{color:var(--warn);font-weight:500}
-.imp textarea{min-height:110px;font:14px/1.4 ui-monospace,Menlo,monospace}
-.man{display:grid;gap:8px;margin-top:10px}.man label{display:grid;gap:4px;font-size:14px}
-.man select,.man input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:0 12px;width:100%;font-size:16px}
-.man .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.scr{display:flex;gap:8px;margin-bottom:4px}.scr button{flex:1}
-.oprole #pChat,.oprole #tChat,.oprole #ctl,.oprole #opBox,.oprole #codesBox,.oprole .tabs{display:none!important}
-.oprole .work{grid-template-columns:1fr}.oprole #pOps{display:block!important}
-body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
+#setup input{min-height:48px;border-radius:999px;border:1px solid #6b5544;background:#241810;color:#f6ead9;padding:0 14px;font-size:16px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(var(--navh) + 84px + env(safe-area-inset-bottom));z-index:60;display:none;max-width:560px;margin:0 auto;border-radius:14px;padding:12px 14px;background:var(--ink);color:var(--bg);box-shadow:0 8px 24px rgb(0 0 0/.3);align-items:center;gap:10px;justify-content:space-between}
+#toast.on{display:flex}#toast.err{background:#7a2414;color:#fff}
+#toast button{min-height:44px;min-width:44px;border:0;background:transparent;color:inherit;font-size:20px}
+@media(min-width:901px){#toast{bottom:24px}}
+body.busy .pill,body.busy .sm{opacity:.6}
+@media(prefers-reduced-motion:reduce){.chev{transition:none}}
 </style>
 </head>
 <body>
-<div id="gate"><form id="gateForm"><h2>Codice di accesso</h2><p class="note">Questo sistema è protetto. Inserisci il tuo codice personale.</p><input id="gateCode" type="password" autocomplete="current-password" aria-label="Codice di accesso"><button class="pill gold" type="submit">Entra</button><p class="note" id="gateErr" role="alert"></p></form></div>
-<div id="setup"><form id="setupForm"><span>Il sistema è aperto a chiunque abbia il link. Scegli un codice di accesso (almeno 6 caratteri) prima di caricare clienti reali:</span><input id="setupCode" type="password" autocomplete="new-password" minlength="6" aria-label="Nuovo codice di accesso"><button class="pill gold" type="submit">Proteggi</button></form></div>
+<div id="gate"><form id="gateForm"><h2>Codice di accesso</h2><p class="note">Inserisci il tuo codice personale.</p><input id="gateCode" type="password" autocomplete="current-password" aria-label="Codice di accesso"><button class="pill gold" type="submit">Entra</button><p class="note" id="gateErr" role="alert"></p></form></div>
+<div id="setup" class="adm"><form id="setupForm"><span>Il sistema è aperto a chiunque abbia il link. Scegli un codice di accesso (almeno 6 caratteri) prima di caricare clienti reali:</span><input id="setupCode" type="password" autocomplete="new-password" minlength="6" aria-label="Nuovo codice di accesso"><button class="pill gold" type="submit">Proteggi</button></form></div>
 <header class="top"><div class="in">
-  <h1>LashLab · Agenda e assistente WhatsApp</h1>
-  <div class="bar">
-    <span class="tag" id="clock">…</span><span class="tag" id="tAi">AI</span><span class="tag" id="tSt">Archivio</span>
-  </div>
-  <details id="ctl"><summary>Comandi della simulazione</summary><div class="bar" style="margin:6px 0 10px">
+  <div class="me"><h1 id="ttl">LashLab · Agenda</h1><button class="lnk" id="bOut" type="button" hidden>Esci</button></div>
+  <div class="bar adm"><span class="tag" id="clock">…</span><span class="tag" id="tAi">AI</span><span class="tag" id="tSt">Archivio</span></div>
+  <details id="ctl" class="adm"><summary>Amministrazione e simulazione</summary><div class="bar" style="margin:6px 0 10px">
     <button class="pill" id="bDay" type="button">Avanza di un giorno</button>
     <button class="pill gold" id="bRem" type="button">Invia i promemoria di domani</button>
     <button class="pill" id="bReal" type="button">Torna all’ora reale</button>
     <button class="pill" id="bReset" type="button">Azzera i dati di prova</button>
   </div>
-  <p class="note" style="color:#bda88f">Ambiente di simulazione: i messaggi non partono su WhatsApp. Clienti e appuntamenti iniziali sono di esempio; durate dei trattamenti e orari di servizio sono provvisori.</p></details>
-  <div id="err" role="alert"></div>
+  <p class="note" style="color:#bda88f">Ambiente di simulazione: i messaggi non partono su WhatsApp. Clienti e appuntamenti iniziali sono di esempio; durate dei trattamenti e orari di servizio sono provvisori.</p>
+    <div class="box" id="codesBox" hidden><h2>Accessi delle operatrici</h2><p class="note">Scegli un codice per ciascuna (almeno 6 caratteri) e consegnalo solo a lei: con quel codice vede soltanto la propria agenda e le proprie clienti.</p><div id="codes"></div></div>
+  </details>
 </div></header>
-<div class="tabs" role="tablist" aria-label="Vista">
-  <button role="tab" id="tChat" aria-selected="true">Cliente<span class="dot" id="dChat"></span></button>
-  <button role="tab" id="tOps" aria-selected="false">Operatrici<span class="dot" id="dOps"></span></button>
-</div>
 <main class="work">
-  <section id="pChat">
+  <section id="pChat" class="adm" aria-label="Chat di prova">
     <div class="phone">
       <div class="ph-head"><label for="who">Chi sta scrivendo al numero del centro<select id="who"></select></label></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
@@ -131,172 +176,263 @@ body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
       <form class="send" id="form"><input id="txt" autocomplete="off" maxlength="600" placeholder="Scrivi come farebbe la cliente…" aria-label="Messaggio della cliente"><button class="pill gold" type="submit">Invia</button></form>
     </div>
   </section>
-  <section id="pOps" hidden><div class="ops">
-    <div class="box" id="opBox"><h2>Operatrice</h2><p class="note">Stai guardando come amministratore: puoi passare da un’agenda all’altra. Ogni operatrice, entrando con il proprio codice, vede solo la sua.</p><div class="who" id="opsel" style="margin-top:10px"></div></div>
-    <p class="note" id="meLine" hidden><b id="meName"></b> · <button type="button" id="bOut" style="background:none;border:0;text-decoration:underline;padding:8px 0;color:inherit">Esci</button></p>
-    <div class="scr" role="tablist" aria-label="Schermata"><button class="pill" role="tab" id="sAg" type="button">Agenda</button><button class="pill" role="tab" id="sCl" type="button">Clienti</button></div>
-    <div class="box" data-scr="ag"><h2>Nuove clienti da assegnare</h2><p class="note">Arrivano a tutte: chi decide di prenderla tocca “La prendo io”.</p><div id="req"></div></div>
-    <div class="box" data-scr="ag"><h2>Avvisi</h2><div id="ntc"></div></div>
-    <div class="box" data-scr="ag"><h2>Agenda</h2><p class="note">I prossimi 60 giorni: scorri i giorni di lato.</p>
-      <div class="days" id="days"></div>
-      <h3 id="dayTitle" style="font-size:22px"></h3>
-      <div class="av" id="av"></div>
-      <div id="slots"></div>
-      <details id="addBox" style="margin-top:14px"><summary>Aggiungi un appuntamento a mano</summary>
-        <form class="man" id="addForm"><p class="note">La cliente riceve subito un messaggio con giorno e orario. Puoi fissare anche fuori dai tuoi orari di servizio, ma non sopra un altro appuntamento.</p>
-          <label>Cliente<select id="addCl"></select></label>
-          <div class="two" id="addNew" hidden><label>Nome<input id="addName" autocomplete="off"></label><label>Telefono<input id="addPhone" type="tel" autocomplete="off"></label></div>
-          <label>Trattamento<select id="addSvc"></select></label>
-          <div class="two"><label>Giorno<input id="addDate" type="date" required></label><label>Orario<select id="addTime"></select></label></div>
-          <button class="pill gold" type="submit">Aggiungi e avvisa la cliente</button></form></details>
+  <section id="pOps"><div class="ops">
+    <div class="box adm" id="opBox"><p class="note" style="margin-bottom:8px">Stai guardando come amministratore l’agenda di:</p><div class="seg" id="opsel"></div></div>
+    <nav id="nav" aria-label="Schermate"></nav>
+
+    <div data-scr="ag" class="ops">
+      <div class="todo" id="todo" hidden><span id="todoTxt"></span><button class="pill" type="button" id="todoGo">Vedi</button></div>
+      <div class="box">
+        <div class="dayhead"><button class="rnd" id="dPrev" type="button" aria-label="Giorno precedente">‹</button><div><h2 id="dayTitle"></h2><small id="daySub"></small></div><button class="rnd" id="dNext" type="button" aria-label="Giorno successivo">›</button></div>
+        <div class="week" id="week"></div>
+        <div class="jump"><button class="lnk" id="dToday" type="button">Torna a oggi</button><label class="note" for="dPick">Vai al giorno</label><input type="date" id="dPick"></div>
+      </div>
+      <button class="pill gold fab" id="bAdd" type="button">+ Appuntamento</button>
+      <div><p class="sum" id="sum"></p><div class="tl" id="tl"></div></div>
     </div>
-    <div class="box" data-scr="cl"><h2>Clienti</h2><p class="note">Cinque caratteristiche per cliente. Storica, flessibilità ai cambi e mancate presenze si correggono qui; fascia preferita e trattamento abituale li impara il sistema dalle prenotazioni.</p><div id="clients"></div>
-      <details class="imp"><summary>Carica un elenco di clienti</summary><p class="note">Una cliente per riga: nome; telefono; storica sì o no. Vengono assegnate all’operatrice selezionata.</p><textarea id="impTxt" placeholder="Maria Rossi; 333 1234567; sì" aria-label="Elenco clienti"></textarea><p style="margin:8px 0 0"><button class="pill" id="impBtn" type="button">Carica elenco</button></p></details></div>
-    <div class="box" data-scr="ag"><details><summary>Disponibilità dei prossimi 60 giorni</summary><p class="note">Indica quando sei in servizio: il sistema propone alle clienti solo quegli orari. Se togli una fascia con appuntamenti, le clienti ricevono la richiesta di spostamento.</p><div class="month" id="month"></div></details></div>
-    <div class="box" id="codesBox" data-scr="ag" hidden><h2>Accessi delle operatrici</h2><p class="note">Scegli un codice per ciascuna (almeno 6 caratteri) e consegnalo solo a lei: entrando con quel codice vede soltanto la propria agenda e le proprie clienti.</p><div id="codes"></div></div>
+
+    <div data-scr="av" class="ops">
+      <div class="box"><h2>Nuove clienti da assegnare</h2><p class="note">Arrivano a tutte le operatrici: la prende chi tocca “La prendo io”.</p><div id="req"></div></div>
+      <div class="box"><h2>Avvisi</h2><div id="ntc"></div></div>
+    </div>
+
+    <div data-scr="cl" class="ops">
+      <div class="box"><h2>Clienti</h2>
+        <label class="note" for="q">Cerca per nome o telefono</label><input class="srch" id="q" type="search" autocomplete="off" style="margin-top:4px">
+        <p class="note" id="clCount" style="margin-top:8px" aria-live="polite"></p><div id="clients"></div></div>
+      <div class="box"><details><summary>Carica un elenco di clienti</summary><div class="man"><p class="note">Una cliente per riga: nome; telefono; storica sì o no.</p><textarea id="impTxt" placeholder="Maria Rossi; 333 1234567; sì" aria-label="Elenco clienti"></textarea><button class="pill" id="impBtn" type="button">Carica elenco</button></div></details></div>
+    </div>
+
+    <div data-scr="or" class="ops">
+      <div class="box"><h2>Orari di servizio</h2><p class="note">Segna quando lavori nei prossimi 60 giorni: alle clienti vengono proposti solo questi orari. Per chiudere una sola ora, usa “Blocca” nell’agenda.</p><div id="month"></div></div>
+    </div>
   </div></section>
 </main>
+<dialog id="addDlg" aria-labelledby="addTtl"><form class="man" id="addForm" method="dialog">
+  <div class="dh"><h2 id="addTtl">Nuovo appuntamento</h2><button class="rnd" type="button" id="addX" aria-label="Chiudi">×</button></div>
+  <label>Cliente<select id="addCl"></select></label>
+  <div class="two" id="addNew" hidden><label>Nome<input id="addName" autocomplete="off"></label><label>Telefono<input id="addPhone" type="tel" inputmode="tel" autocomplete="off"></label></div>
+  <label>Trattamento<select id="addSvc"></select></label>
+  <div class="two"><label>Giorno<input id="addDate" type="date" required></label><label>Orario<select id="addTime"></select></label></div>
+  <p class="note" id="addHint"></p><p class="note" id="addErr" role="alert" style="color:var(--warn);font-weight:500"></p>
+  <button class="pill gold" type="submit" id="addGo">Fissa e avvisa la cliente</button>
+</form></dialog>
+<div id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button type="button" id="toastX" aria-label="Chiudi messaggio">×</button></div>
 <script>
 {
 const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,fn)=>{const b=el('button',c,x);b.type='button';if(fn)b.addEventListener('click',fn);return b};
 const pad=n=>String(n).padStart(2,'0'), ft=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const WD=['dom','lun','mar','mer','gio','ven','sab'], WDL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'], MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const dt=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,g))}, add=(d,n)=>{const t=dt(d);t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
-const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`};
-let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''}, code='', moving=null, addKey='', scr='ag';
-const times=(sel,val)=>{sel.innerHTML='';for(let m=420;m<=1260;m+=30){const o=el('option',null,ft(m));o.value=m;if(m===val)o.selected=true;sel.append(o)}};
+const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`}, cap=s=>s[0].toUpperCase()+s.slice(1);
+const DAYS=60;
+let S=null, phone=null, op='jona', day=null, code='', scr='ag';
+let openA=null, sub=null, openF=null, openC=null, pend=null, seenN=0, toastT=0;
 try{code=localStorage.getItem('ll-code')||''}catch(e){}
+const times=(sel,val)=>{sel.innerHTML='';for(let m=420;m<=1260;m+=30){const o=el('option',null,ft(m));o.value=m;if(m===val)o.selected=true;sel.append(o)}};
+function toast(t,err){clearTimeout(toastT);$('toastTxt').textContent=t;$('toast').className=err?'on err':'on';if(!err)toastT=setTimeout(()=>{$('toast').className=''},4500)}
+$('toastX').addEventListener('click',()=>{$('toast').className=''});
 
-async function call(path,payload){
-  document.body.classList.add('busy');$('err').textContent='';
-  try{const hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);const r=await fetch('/api/'+path,payload?{method:'POST',headers:hd,body:JSON.stringify(payload)}:{headers:hd});const j=await r.json();if(r.status===401){$('gate').classList.add('on');$('gateErr').textContent=code?'Codice non valido.':'';return}if(!r.ok)throw new Error(j.error||r.status);$('gate').classList.remove('on');S=j;draw()}
-  catch(e){$('err').textContent='Errore: '+e.message}
+async function call(path,payload,okText){
+  document.body.classList.add('busy');
+  try{const hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);const r=await fetch('/api/'+path,payload?{method:'POST',headers:hd,body:JSON.stringify(payload)}:{headers:hd});const j=await r.json();
+    if(r.status===401){$('gate').classList.add('on');$('gateErr').textContent=code?'Codice non valido.':'';return false}
+    if(!r.ok)throw new Error(j.error||('errore '+r.status));
+    $('gate').classList.remove('on');S=j;draw();if(okText)toast(okText);return true}
+  catch(e){toast('Non riuscito: '+e.message+'.',true);return false}
   finally{document.body.classList.remove('busy')}
 }
-const act=p=>call('action',p);
+const act=(p,ok)=>call('action',p,ok);
 const svc=id=>S.services.find(s=>s.id===id), opn=id=>S.ops.find(o=>o.id===id).name;
+const live=a=>a.status!=='cancelled'&&a.status!=='noshow';
+const cname=p=>(S.clients[p]||{}).name||p;
+const NAV=[['ag','Agenda','M4 7h16M4 7v12h16V7M8 4v5M16 4v5'],['av','Avvisi','M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20h4'],['cl','Clienti','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 5-5 8-5s7 1 8 5'],['or','Orari','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],['ch','Prova','M4 5h16v11H9l-5 4z']];
+function go(s){scr=s;if(s==='av'){seenN=S.notices.filter(n=>n.op===op).length;try{localStorage.setItem('ll-seen-'+op,seenN)}catch(e){}}draw();scrollTo({top:0})}
+
+/* orari liberi, blocchi e appuntamenti di un giorno, in ordine */
+function timeline(d){
+  const ap=S.appts.filter(a=>a.op===op&&a.date===d&&live(a)).sort((a,b)=>a.start-b.start), bl=(S.blocks||[]).filter(b=>b.op===op&&b.date===d), iv=((S.avail[op]||{})[d]||[]);
+  const out=ap.map(a=>({k:'a',t:a.start,a})), isB=m=>bl.some(b=>m>=b.start&&m<b.start+b.min), isA=m=>ap.some(a=>m<a.start+a.min&&m+30>a.start);
+  let cur=null;const flush=()=>{if(cur){out.push(cur);cur=null}};
+  iv.forEach(([f,t])=>{for(let m=Math.ceil(f/30)*30;m+30<=t;m+=30){
+    if(d===S.now.date&&m+30<=S.now.min){flush();continue}
+    const kind=isA(m)?null:isB(m)?'b':'f';
+    if(!kind){flush();continue}
+    if(cur&&cur.k===kind&&cur.end===m){cur.end=m+30;cur.starts.push(m)}else{flush();cur={k:kind,t:m,end:m+30,starts:[m]}}}
+    flush()});
+  return out.sort((x,y)=>x.t-y.t);
+}
 
 function draw(){
-  if(!day||day<S.now.date)day=S.now.date;
-  $('setup').classList.toggle('on',!S.locked);
-  const isOp=S.role!=='admin';document.body.classList.toggle('oprole',isOp);if(isOp)op=S.role;
-  $('meLine').hidden=!S.locked;$('meName').textContent=isOp?'Agenda di '+opn(S.role):'Amministratore';
-  document.querySelectorAll('[data-scr]').forEach(b=>{b.style.display=b.dataset.scr===scr?'':'none'});$('sAg').setAttribute('aria-pressed',scr==='ag');$('sCl').setAttribute('aria-pressed',scr==='cl');
-  const cb0=$('codesBox');cb0.hidden=isOp||!S.locked;if(!cb0.hidden&&!$('codes').dataset.k){$('codes').dataset.k=1;S.ops.forEach(o=>{const f=el('form','man'),l=el('label',null,o.name),i=el('input'),b=el('button','pill','Imposta il codice di '+o.name),st=el('span','note');i.type='password';i.autocomplete='new-password';i.minLength=6;st.id='cs-'+o.id;l.append(i);b.type='submit';f.append(l,st,b);f.addEventListener('submit',async e=>{e.preventDefault();if(i.value.length<6){$('err').textContent='Il codice deve avere almeno 6 caratteri.';return}await act({type:'setopcode',op:o.id,code:i.value});i.value=''});$('codes').append(f)})}
-  if(S.opCodes)S.ops.forEach(o=>{const x=$('cs-'+o.id);if(x)x.textContent=S.opCodes[o.id]?'Codice impostato: puoi sostituirlo.':'Nessun codice: per ora non può entrare da sola.'});
-  $('clock').textContent='Ora del sistema: '+S.now.label+(S.now.simulated?' (simulata)':'');
-  $('tAi').textContent={ok:'AI attiva',ready:'AI pronta',card:'AI in attesa: manca la carta su Vercel',error:'AI non raggiungibile: uso le regole',off:'AI non attiva: uso le regole'}[S.ai]||'AI';$('tAi').classList.toggle('on',S.ai==='ok'||S.ai==='ready');
-  $('tSt').textContent=S.storage==='blob'?'Dati salvati':'Dati temporanei';$('tSt').classList.toggle('on',S.storage==='blob');
-  /* chi scrive */
+  const today=S.now.date,last=add(today,DAYS-1);
+  if(!day||day<today)day=today;if(day>last)day=last;
+  const isOp=S.role!=='admin';document.body.classList.toggle('oprole',isOp);document.body.classList.toggle('admrole',!isOp);if(isOp)op=S.role;
+  if(isOp&&scr==='ch')scr='ag';
+  $('setup').classList.toggle('on',!S.locked&&!isOp);$('bOut').hidden=!S.locked;
+  $('ttl').textContent=isOp?'Agenda di '+opn(op):'LashLab · Agenda e assistente WhatsApp';document.title=isOp?'Agenda di '+opn(op):'LashLab Agenda';
+  const me=S.ops.find(o=>o.id===op),mine=Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  /* navigazione */
+  try{seenN=+(localStorage.getItem('ll-seen-'+op)||0)}catch(e){}
+  const myN=S.notices.filter(n=>n.op===op),openReq=S.requests.filter(r=>r.status==='open'&&me.services.includes(r.service));
+  if(scr==='av'){seenN=myN.length;try{localStorage.setItem('ll-seen-'+op,seenN)}catch(e){}}
+  const nb=openReq.length+Math.max(0,myN.length-seenN);
+  const nav=$('nav');nav.innerHTML='';NAV.forEach(([k,l,p])=>{if(k==='ch'&&isOp)return;const b=btn(k==='ch'?'mob':'',null,()=>go(k));b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;b.append(el('span',null,l));if(k===scr)b.setAttribute('aria-current','page');if(k==='av'&&nb){const g=el('span','bdg',String(nb));g.setAttribute('aria-label',nb+' da vedere');b.append(g)}nav.append(b)});
+  document.querySelectorAll('[data-scr]').forEach(b=>{b.hidden=b.dataset.scr!==scr});
+  $('pChat').classList.toggle('off',scr!=='ch');$('pOps').classList.toggle('off',scr==='ch');
+  $('opBox').hidden=scr==='ch';$('bAdd').hidden=scr!=='ag';
+  /* amministrazione */
+  if(!isOp){
+    $('clock').textContent='Ora del sistema: '+S.now.label+(S.now.simulated?' (simulata)':'');
+    $('tAi').textContent={ok:'AI attiva',ready:'AI pronta',card:'AI in attesa: manca la carta su Vercel',error:'AI non raggiungibile: uso le regole',off:'AI non attiva: uso le regole'}[S.ai]||'AI';$('tAi').classList.toggle('on',S.ai==='ok'||S.ai==='ready');
+    $('tSt').textContent=S.storage==='blob'?'Dati salvati':'Dati temporanei';$('tSt').classList.toggle('on',S.storage==='blob');
+    const os=$('opsel');os.innerHTML='';S.ops.forEach(o=>{const b=btn(null,o.name,()=>{op=o.id;openA=openF=openC=pend=null;draw()});b.setAttribute('aria-pressed',o.id===op);os.append(b)});
+    const cb0=$('codesBox');cb0.hidden=!S.locked;if(!cb0.hidden&&!$('codes').dataset.k){$('codes').dataset.k=1;S.ops.forEach(o=>{const f=el('form','man'),l=el('label',null,'Codice di '+o.name),i=el('input'),b=el('button','pill','Salva il codice di '+o.name),st=el('span','note');i.type='password';i.autocomplete='new-password';i.minLength=6;st.id='cs-'+o.id;l.append(i);b.type='submit';f.style.marginTop='12px';f.append(l,st,b);f.addEventListener('submit',async e=>{e.preventDefault();if(i.value.length<6){toast('Il codice deve avere almeno 6 caratteri.',true);return}if(await act({type:'setopcode',op:o.id,code:i.value},'Codice di '+o.name+' salvato.'))i.value=''});$('codes').append(f)})}
+    if(S.opCodes)S.ops.forEach(o=>{const x=$('cs-'+o.id);if(x)x.textContent=S.opCodes[o.id]?'Codice impostato: puoi sostituirlo.':'Nessun codice: per ora non può entrare da sola.'});
+    drawChat();
+  }
+  /* ---------- agenda ---------- */
+  $('todo').hidden=!openReq.length;$('todoTxt').textContent=openReq.length===1?'1 nuova cliente da assegnare':openReq.length+' nuove clienti da assegnare';
+  const cnt=d=>S.appts.filter(a=>a.op===op&&a.date===d&&live(a)).length, inServ=d=>((S.avail[op]||{})[d]||[]).length>0;
+  $('dayTitle').textContent=day===today?'Oggi':day===add(today,1)?'Domani':cap(WDL[dt(day).getUTCDay()]);
+  $('daySub').textContent=cap(long(day));$('dPrev').disabled=day<=today;$('dNext').disabled=day>=last;$('dToday').hidden=day===today;
+  $('dPick').min=today;$('dPick').max=last;$('dPick').value=day;
+  const wk=$('week');wk.innerHTML='';const mon=add(day,-((dt(day).getUTCDay()+6)%7));
+  for(let i=0;i<7;i++){const d=add(mon,i),t=dt(d),n=cnt(d),b=btn(inServ(d)?'':'closed',null,()=>{day=d;openA=openF=null;draw()});b.disabled=d<today||d>last;b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',`${long(d)}: ${n?n+' appuntamenti':inServ(d)?'nessun appuntamento':'non in servizio'}`);b.append(el('span',null,WD[t.getUTCDay()]),el('b',null,String(t.getUTCDate())),el('i',null,n?n+' app.':inServ(d)?'':'chiuso'));wk.append(b)}
+  const items=timeline(day),nA=items.filter(x=>x.k==='a').length,iv=((S.avail[op]||{})[day]||[]);
+  $('sum').textContent=(nA===1?'1 appuntamento':nA+' appuntamenti')+' · '+(iv.length?'in servizio '+iv.map(([f,t])=>ft(f)+'–'+ft(t)).join(' e '):'non in servizio');
+  const tl=$('tl');tl.innerHTML='';
+  if(!items.length){const p=el('p','empty',iv.length?'Nessun orario libero rimasto per oggi.':'Non sei in servizio in questo giorno. ');if(!iv.length)p.append(btn('lnk','Imposta gli orari',()=>go('or')));tl.append(p)}
+  items.forEach(it=>{
+    if(it.k==='a'){const a=it.a,c=S.clients[a.phone],open=openA===a.id,w=el('div','ap'+(a.status==='confirmed'?' ok':a.status==='move'?' mv':'')),h=btn(null,null,()=>{openA=open?null:a.id;sub=null;draw()});
+      h.setAttribute('aria-expanded',open);const tm=el('time',null,ft(a.start));tm.append(el('small',null,'fino alle '+ft(a.start+a.min)));const mid=el('div');mid.append(el('div','nm',c?c.name:a.phone),el('div','sv',svc(a.service).name));
+      const ch=el('div','chips');ch.append(el('span','chip '+(a.status==='confirmed'?'ok':'wait'),a.status==='confirmed'?'✓ Confermato':a.status==='move'?'In attesa della cliente':'Da confermare'));if(c&&!c.storica)ch.append(el('span','chip nu','Nuova'));if(c&&c.noShow>0)ch.append(el('span','chip wait',c.noShow===1?'1 mancata presenza':c.noShow+' mancate presenze'));mid.append(ch);
+      h.append(tm,mid,el('span','chev','⌄'));w.append(h);
+      if(open){const p=el('div','pan'),nm=c?c.name:'la cliente';
+        if(sub==='move'){const f=el('form','man'),two=el('div','two'),l1=el('label',null,'Nuovo giorno'),d=el('input'),l2=el('label',null,'Nuovo orario'),t=el('select'),goB=el('button','pill gold','Sposta e avvisa '+nm);
+          d.type='date';d.required=true;d.min=today;d.value=a.date;times(t,a.start);l1.append(d);l2.append(t);two.append(l1,l2);goB.type='submit';f.style.marginTop='10px';
+          f.append(el('p','note','Scegli tu il nuovo orario: '+nm+' riceve un messaggio.'),two,goB);
+          f.addEventListener('submit',async e=>{e.preventDefault();const nd=d.value,ns=+t.value;if(await act({type:'moveappt',appt:a.id,date:nd,start:ns},'Spostato a '+long(nd)+' alle '+ft(ns)+'. '+nm+' è stata avvisata.')){openA=sub=null;day=nd;draw()}});
+          p.append(f);
+          if(a.status!=='move'){p.append(el('p','note','Oppure lascia scegliere a lei: il chatbot le propone gli orari liberi più vicini e questo orario si libera.'),btn('pill','Fai scegliere a '+nm,async()=>{if(await act({type:'free',appt:a.id},'Richiesta inviata a '+nm+'.')){sub=null;draw()}}))}
+          p.append(btn('lnk','Indietro',()=>{sub=null;draw()}))}
+        else if(sub==='cancel'){p.append(el('p',null,`Annullare l’appuntamento di ${nm}? Riceverà un messaggio di annullamento.`));const r=el('div','row');r.append(btn('pill danger','Sì, annulla',async()=>{if(await act({type:'cancel',appt:a.id},'Appuntamento annullato. '+nm+' è stata avvisata.')){openA=sub=null;draw()}}),btn('pill','No, tieni',()=>{sub=null;draw()}));p.append(r)}
+        else if(sub==='noshow'){p.append(el('p',null,`Segnare che ${nm} non si è presentata? D’ora in poi riceverà due promemoria.`));const r=el('div','row');r.append(btn('pill danger','Sì, segna',async()=>{if(await act({type:'noshow',appt:a.id},'Mancata presenza segnata.')){openA=sub=null;draw()}}),btn('pill','No',()=>{sub=null;draw()}));p.append(r)}
+        else{const r=el('div','row');r.style.marginTop='10px';r.append(btn('pill','Sposta',()=>{sub='move';draw()}));if(a.date<=today)r.append(btn('pill','Non si è presentata',()=>{sub='noshow';draw()}));r.append(btn('pill danger','Annulla',()=>{sub='cancel';draw()}));p.append(r);if(c)p.append(el('p','note',a.phone))}
+        w.append(p)}
+      tl.append(w)}
+    else if(it.k==='f'){const key=day+'|'+it.t,open=openF===key,r=el('div','fr'),lab=el('span',null,'Libero ');lab.append(el('b',null,ft(it.t)+'–'+ft(it.end)));const g=el('span');g.style.display='flex';g.style.gap='6px';
+      const a1=btn('sm','Aggiungi',()=>openAdd({date:day,start:it.t}));a1.setAttribute('aria-label','Aggiungi un appuntamento alle '+ft(it.t));const b1=btn('sm','Blocca',()=>{openF=open?null:key;draw()});b1.setAttribute('aria-expanded',open);
+      g.append(a1,b1);r.append(lab,g);
+      if(open){const s=el('div','slots');s.append(el('p','note','Tocca le mezz’ore da chiudere: non verranno proposte alle clienti.'));s.firstChild.style.flexBasis='100%';it.starts.forEach(m=>{const b=btn(null,ft(m),()=>act({type:'block',op,date:day,start:m},'Bloccato dalle '+ft(m)+' alle '+ft(m+30)+'.'));b.setAttribute('aria-label','Blocca dalle '+ft(m)+' alle '+ft(m+30));s.append(b)});r.append(s)}
+      tl.append(r)}
+    else{const r=el('div','bl'),lab=el('span',null,'Bloccato ');lab.append(el('b',null,ft(it.t)+'–'+ft(it.end)));r.append(lab,btn('sm','Sblocca',async()=>{for(const m of it.starts)await act({type:'block',op,date:day,start:m});toast('Orario di nuovo disponibile.')}));tl.append(r)}
+  });
+  /* ---------- avvisi ---------- */
+  const rq=$('req');rq.innerHTML='';const reqs=S.requests.slice(0,8);
+  if(!reqs.length)rq.append(el('p','empty','Nessuna richiesta in attesa.'));
+  reqs.forEach(r=>{const c=el('div','rq'+(r.status==='open'?'':' done')),p=r.pref||{},pr=[p.date&&long(p.date),p.band==='am'?'mattina':p.band==='pm'?'pomeriggio':null,p.from!=null&&'dopo le '+ft(p.from),p.to!=null&&'entro le '+ft(p.to),p.time!=null&&'verso le '+ft(p.time)].filter(Boolean).join(', ')||'nessuna preferenza';
+    c.append(el('b',null,`${r.name} · ${svc(r.service).name}`),el('div','note',`${r.phone} · preferenza: ${pr}`));
+    if(r.status!=='open')c.append(el('div','chip ok','Presa in carico da '+opn(r.op)));
+    else if(!me.services.includes(r.service))c.append(el('div','note','Non è tra i trattamenti di '+me.name+'.'));
+    else c.append(btn('pill gold','La prendo io',()=>act({type:'take',req:r.id,op},r.name+' è ora una tua cliente: il chatbot le propone gli orari.')));
+    rq.append(c)});
+  const nt=$('ntc');nt.innerHTML='';if(!myN.length)nt.append(el('p','empty','Nessun avviso.'));
+  myN.slice(0,20).forEach(n=>{const d=el('div','nt',n.text),w=new Date(n.at);if(!isNaN(w))d.append(el('small',null,w.toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'})));nt.append(d)});
+  /* ---------- clienti ---------- */
+  const q=$('q').value.trim().toLowerCase(),qd=q.replace(/\D/g,''),cb=$('clients');cb.innerHTML='';
+  const found=mine.filter(([ph,c])=>!q||c.name.toLowerCase().includes(q)||(qd&&ph.replace(/\D/g,'').includes(qd)));
+  $('clCount').textContent=!mine.length?'':q?(found.length===1?'1 cliente trovata':found.length+' clienti trovate'):(mine.length===1?'1 cliente':mine.length+' clienti');
+  if(!mine.length)cb.append(el('p','empty','Ancora nessuna cliente. Arrivano qui quando prendi una richiesta, fissi un appuntamento o carichi un elenco.'));
+  else if(!found.length)cb.append(el('p','empty','Nessuna cliente con questo nome o numero.'));
+  found.slice(0,150).forEach(([ph,c])=>{const open=openC===ph,row=el('div','cl'),h=btn(null,null,()=>{openC=open?null:ph;draw()});h.setAttribute('aria-expanded',open);
+    const nx=S.appts.filter(a=>a.phone===ph&&live(a)&&a.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start)[0],mid=el('div');
+    mid.append(el('div','nm',c.name),el('div','sv',nx?'Prossimo: '+long(nx.date)+' alle '+ft(nx.start):'Nessun appuntamento fissato'));
+    if(!c.storica||c.noShow>0){const ch=el('div','chips');if(!c.storica)ch.append(el('span','chip nu','Nuova'));if(c.noShow>0)ch.append(el('span','chip wait',c.noShow===1?'1 mancata presenza':c.noShow+' mancate presenze'));mid.append(ch)}
+    h.append(mid,el('span','chev','⌄'));row.append(h);
+    if(open){const k=el('div','card'),patch=(p,t)=>act({type:'client',phone:ph,patch:p},t);
+      k.append(el('p','note',ph));
+      const f1=el('div','fld'),s1=el('span',null,'Tipo di cliente'),sg=el('div','seg');[[true,'Storica'],[false,'Nuova']].forEach(([v,l])=>{const b=btn(null,l,()=>{if(!!c.storica!==v)patch({storica:v})});b.setAttribute('aria-pressed',!!c.storica===v);sg.append(b)});f1.append(s1,sg);
+      const stepper=(label,help,val,key,min,max)=>{const f=el('div','fld'),s=el('span',null,label);s.append(el('small',null,help));const st=el('span','stp'),m=btn(null,'−',()=>patch({[key]:val-1})),pl=btn(null,'+',()=>patch({[key]:val+1}));m.setAttribute('aria-label',label+': diminuisci');pl.setAttribute('aria-label',label+': aumenta');m.disabled=val<=min;pl.disabled=val>=max;st.append(m,el('b',null,String(val)),pl);f.append(s,st);return f};
+      const band=(c.am+c.pm<2||c.am===c.pm)?'ancora da capire':c.am>c.pm?'mattina':'pomeriggio';
+      k.append(f1,stepper('Flessibilità ai cambi','1 = poco, 5 = molto',c.flex,'flex',1,5),stepper('Mancate presenze','Da 1 in su riceve due promemoria',c.noShow,'noShow',0,99),
+        el('p','note','Fascia preferita: '+band+' · Trattamento abituale: '+(c.usual?svc(c.usual).name:'ancora da capire')+'. Li impara il sistema dalle prenotazioni.'),
+        btn('pill gold','Fissa un appuntamento',()=>openAdd({phone:ph})));
+      row.append(k)}
+    cb.append(row)});
+  /* ---------- orari ---------- */
+  const mo=$('month');mo.innerHTML='';
+  for(let i=0;i<DAYS;i++){const d=add(today,i),t=dt(d),x=(S.avail[op]||{})[d]||[],has=k=>x.some(([f])=>k==='am'?f<780:f>=780);
+    if(i===0||t.getUTCDay()===1)mo.append(el('h3','wk',i===0&&t.getUTCDay()!==1?'Questa settimana':'Settimana dal '+t.getUTCDate()+' '+MO[t.getUTCMonth()]));
+    const r=el('div','orow'+(t.getUTCDay()===0||t.getUTCDay()===6?' we':''));r.append(el('span',null,cap(WD[t.getUTCDay()])+' '+t.getUTCDate()+(t.getUTCDate()===1?' '+MO[t.getUTCMonth()].slice(0,3):'')));
+    [['am','Mattina'],['pm','Pomeriggio']].forEach(([k,l])=>{const on=has(k),b=btn(null,(on?'✓ ':'')+l,()=>{
+        const hit=on?S.appts.filter(a=>a.op===op&&a.date===d&&live(a)&&a.status!=='move'&&(k==='am'?a.start<780:a.start>=780)).length:0;
+        if(hit){pend={d,k,hit};draw()}else act({type:'half',op,date:d,half:k,on:!on},cap(long(d))+', '+l.toLowerCase()+': '+(on?'non in servizio.':'in servizio.'))});
+      b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',`${long(d)}, ${l.toLowerCase()}: ${on?'in servizio':'non in servizio'}`);r.append(b)});
+    if(pend&&pend.d===d){const c=el('div','cnf'),l=pend.k==='am'?'la mattina':'il pomeriggio',g=el('div','pan');g.style.cssText='border:0;padding:0;display:flex;gap:8px;flex-wrap:wrap';
+      c.append(el('span',null,`Togliendo ${l} ${pend.hit===1?'una cliente riceve':pend.hit+' clienti ricevono'} la richiesta di spostare l’appuntamento.`));
+      const pk=pend.k;g.append(btn('pill danger','Togli e avvisa',async()=>{pend=null;await act({type:'half',op,date:d,half:pk,on:false},'Fascia tolta: le clienti sono state avvisate.')}),btn('pill','Lascia com’è',()=>{pend=null;draw()}));c.append(g);r.append(c)}
+    mo.append(r)}
+}
+
+/* ---------- chat di prova (solo amministratore) ---------- */
+function drawChat(){
   const w=$('who'),known=Object.entries(S.clients),extra=Object.keys(S.chats).filter(p=>!S.clients[p]);
   if(!phone)phone=known[0]?known[0][0]:'+39 000 000 0000';
   w.innerHTML='';
   known.slice(0,60).forEach(([p,c])=>{const o=el('option',null,`${c.name} · cliente di ${opn(c.op)} · ${p}`);o.value=p;w.append(o)});
   extra.forEach(p=>{const o=el('option',null,`Numero non ancora in rubrica · ${p}`);o.value=p;w.append(o)});
-  const nw=el('option',null,'Nuovo numero (cliente mai vista)');nw.value='new';w.append(nw);
+  const nw=el('option',null,'Un numero nuovo…');nw.value='new';w.append(nw);
   if(![...w.options].some(o=>o.value===phone)){const o=el('option',null,`Nuovo numero · ${phone}`);o.value=phone;w.insertBefore(o,nw)}
   w.value=phone;
-  /* chat */
   const ms=$('msgs'),chat=S.chats[phone]||[];ms.innerHTML='';
   if(!chat.length)ms.append(el('div','hint','Nessun messaggio. Scrivi qui sotto come farebbe la cliente, oppure tocca un esempio.'));
   chat.forEach(m=>ms.append(el('div','m '+(m.who==='cli'?'cli':'bot'),m.text)));ms.scrollTop=ms.scrollHeight;
-  const total=Object.values(S.chats).reduce((n,c)=>n+c.filter(m=>m.who!=='cli').length,0);
-  if(total>seen.chat&&$('tChat').getAttribute('aria-selected')!=='true')$('dChat').classList.add('on');seen.chat=total;
-  const sig=S.requests.filter(r=>r.status==='open').length+'|'+S.notices.length+'|'+S.appts.length;
-  if(sig!==seen.ops&&seen.ops&&$('tOps').getAttribute('aria-selected')!=='true')$('dOps').classList.add('on');seen.ops=sig;
-  /* esempi */
   const sg=$('sugg');sg.innerHTML='';
-  (S.clients[phone]?['Vorrei prenotare un refill volume giovedì pomeriggio','Devo spostare il mio appuntamento','Purtroppo non riesco a venire, devo annullare','Quanto costa?','1','Nessuno di questi']:['Buongiorno, vorrei fare le extension, è la prima volta','One to One','Mi chiamo Federica','Sabato mattina','1']).forEach(t=>{const b=el('button',null,t);b.type='button';b.addEventListener('click',()=>sendMsg(t));sg.append(b)});
-  /* operatrici */
-  const os=$('opsel');os.innerHTML='';S.ops.forEach(o=>{const b=el('button','pill',o.name);b.type='button';b.setAttribute('aria-pressed',o.id===op);b.addEventListener('click',()=>{op=o.id;draw()});os.append(b)});
-  const me=S.ops.find(o=>o.id===op);
-  const rq=$('req');rq.innerHTML='';const reqs=S.requests.slice(0,8);
-  if(!reqs.length)rq.append(el('p','empty','Nessuna richiesta.'));
-  reqs.forEach(r=>{const c=el('div','rq'+(r.status==='open'?'':' done')),p=r.pref||{},pr=[p.date&&long(p.date),p.band==='am'?'mattina':p.band==='pm'?'pomeriggio':null,p.from!=null&&'dopo le '+ft(p.from),p.to!=null&&'entro le '+ft(p.to),p.time!=null&&'verso le '+ft(p.time)].filter(Boolean).join(', ')||'nessuna preferenza';
-    c.append(el('b',null,`${r.name} · ${svc(r.service).name}`),el('div','note',`${r.phone} · preferenza: ${pr}`));
-    if(r.status!=='open')c.append(el('div','st ok','Presa in carico da '+opn(r.op)));
-    else if(!me.services.includes(r.service))c.append(el('div','note','Non è tra i trattamenti di '+me.name+'.'));
-    else{const b=el('button','pill gold','La prendo io · '+me.name);b.type='button';b.addEventListener('click',()=>act({type:'take',req:r.id,op}));c.append(b)}
-    rq.append(c)});
-  const nt=$('ntc');nt.innerHTML='';const mine=S.notices.filter(n=>n.op===op).slice(0,6);
-  if(!mine.length)nt.append(el('p','empty','Nessun avviso.'));mine.forEach(n=>nt.append(el('div','nt',n.text)));
-  /* giorni */
-  const ds=$('days');ds.innerHTML='';
-  for(let i=0;i<60;i++){const d=add(S.now.date,i),t=dt(d),n=S.appts.filter(a=>a.op===op&&a.date===d&&a.status!=='cancelled'&&a.status!=='noshow').length,on=((S.avail[op]||{})[d]||[]).length>0;
-    const b=el('button',on?'':'off');b.type='button';b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',long(d)+', '+n+' appuntamenti');b.append(el('span',null,WD[t.getUTCDay()]+' '+t.getUTCDate()+(t.getUTCDate()===1||i===0?' '+MO[t.getUTCMonth()].slice(0,3):'')),el('small',null,on?(n?n+' app.':'libero'):'chiuso'));b.addEventListener('click',()=>{day=d;draw()});ds.append(b)}
-  $('dayTitle').textContent=long(day)[0].toUpperCase()+long(day).slice(1);
-  const iv=(S.avail[op]||{})[day]||[],has=h=>iv.some(([f])=>h==='am'?f<780:f>=780);
-  const av=$('av');av.innerHTML='';av.append(el('span','note','In servizio:'));
-  [['am','Mattina'],['pm','Pomeriggio']].forEach(([h,l])=>{const b=el('button','pill',l);b.type='button';b.setAttribute('aria-pressed',has(h));b.addEventListener('click',()=>act({type:'half',op,date:day,half:h,on:!has(h)}));av.append(b)});
-  av.append(el('span','note',iv.length?iv.map(([f,t])=>ft(f)+'–'+ft(t)).join(' e '):'non in servizio'));
-  /* orari del giorno */
-  const sl=$('slots');sl.innerHTML='';
-  const ap=S.appts.filter(a=>a.op===op&&a.date===day&&a.status!=='cancelled'&&a.status!=='noshow'),bl=S.blocks.filter(b=>b.op===op&&b.date===day);
-  const lo=Math.min(...iv.map(x=>x[0]),...ap.map(a=>a.start),1440),hi=Math.max(...iv.map(x=>x[1]),...ap.map(a=>a.start+a.min),0);
-  if(hi<=lo)sl.append(el('p','empty','Giorno senza orari di servizio.'));
-  for(let m=lo;m<hi;m+=30){
-    const a=ap.find(x=>m>=x.start&&m<x.start+x.min);if(a&&m>a.start)continue;
-    const inServ=iv.some(([f,t])=>m>=f&&m+30<=t),b=bl.find(x=>m>=x.start&&m<x.start+x.min);
-    if(!a&&!inServ)continue;
-    const row=el('div','sl');row.append(el('time',null,ft(a?a.start:m)));
-    if(a){const c=S.clients[a.phone],k=el('div','bk'+(a.status==='confirmed'?' ok':a.status==='move'?' mv':''));
-      k.append(el('b',null,c?c.name:a.phone),el('small',null,`${svc(a.service).name} · ${ft(a.start)}–${ft(a.start+a.min)}`),el('span','st '+(a.status==='confirmed'?'ok':'wait'),a.status==='confirmed'?'Confermato':a.status==='move'?'Da spostare: chiesto alla cliente':'Prenotato, in attesa del promemoria'));
-      const ac=el('div','acts');
-      if(a.status!=='move'){const f=el('button',null,'Devo liberare questo orario');f.type='button';f.addEventListener('click',()=>act({type:'free',appt:a.id}));ac.append(f)}
-      if(a.date<=S.now.date){const ns=el('button',null,'Non si è presentata');ns.type='button';ns.addEventListener('click',()=>act({type:'noshow',appt:a.id}));ac.append(ns)}
-      if(c&&c.noShow>0)k.insertBefore(el('span','st wait',`Mancate presenze: ${c.noShow} · riceve due promemoria`),ac);
-      const mv=el('button',null,'Sposta a mano');mv.type='button';mv.setAttribute('aria-expanded',moving===a.id);mv.addEventListener('click',()=>{moving=moving===a.id?null:a.id;draw()});ac.append(mv);
-      const x=el('button',null,'Annulla e avvisa la cliente');x.type='button';x.addEventListener('click',()=>act({type:'cancel',appt:a.id}));ac.append(x);k.append(ac);
-      if(moving===a.id){const f=el('form','man'),two=el('div','two'),l1=el('label',null,'Nuovo giorno'),d=el('input'),l2=el('label',null,'Nuovo orario'),t=el('select'),go=el('button','pill gold','Sposta e avvisa la cliente');
-        d.type='date';d.required=true;d.min=S.now.date;d.value=a.date;times(t,a.start);l1.append(d);l2.append(t);two.append(l1,l2);go.type='submit';f.append(two,go);
-        f.addEventListener('submit',async e=>{e.preventDefault();const id=a.id;moving=null;await act({type:'moveappt',appt:id,date:d.value,start:+t.value})});k.append(f)}
-      row.append(k)}
-    else if(b){const x=el('button','blk','Bloccato');x.type='button';x.setAttribute('aria-label',ft(m)+' bloccato: libera');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
-    else{const x=el('button','free','Libero');x.type='button';x.setAttribute('aria-label',ft(m)+' libero: blocca');x.addEventListener('click',()=>act({type:'block',op,date:day,start:m}));row.append(x)}
-    sl.append(row)}
-  /* aggiunta a mano: si ricompila solo se cambiano operatrice, giorno o elenco clienti */
-  const key=op+'|'+day+'|'+Object.keys(S.clients).length;
-  if(key!==addKey){addKey=key;const cs=$('addCl');cs.innerHTML='';Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name)).forEach(([ph,c])=>{const o=el('option',null,c.name+' · '+ph);o.value=ph;cs.append(o)});
-    const nw=el('option',null,'Nuova cliente…');nw.value='';cs.append(nw);$('addNew').hidden=cs.value!=='';
-    const ss=$('addSvc');ss.innerHTML='';S.ops.find(o=>o.id===op).services.forEach(id=>{const o=el('option',null,svc(id).name);o.value=id;ss.append(o)});
-    $('addDate').min=S.now.date;$('addDate').value=day;times($('addTime'),600)}
-  /* clienti dell'operatrice */
-  const cb=$('clients');cb.innerHTML='';const mineC=Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name));
-  if(!mineC.length)cb.append(el('p','empty','Nessuna cliente.'));
-  mineC.slice(0,200).forEach(([ph,c])=>{const row=el('div','cl'),h=el('div','r');h.append(el('b',null,c.name),el('span','note',ph));
-    const nx=S.appts.filter(a=>a.phone===ph&&a.status!=='cancelled'&&a.status!=='noshow'&&a.date>=S.now.date).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start)[0];
-    if(nx)h.append(el('span','note','prossimo: '+long(nx.date)+' '+ft(nx.start)));row.append(h);
-    const r=el('div','r'),patch=q=>act({type:'client',phone:ph,patch:q});
-    const st=el('button','tog',c.storica?'Storica':'Nuova');st.type='button';st.setAttribute('aria-pressed',!!c.storica);st.setAttribute('aria-label',`${c.name}: cliente storica`);st.addEventListener('click',()=>patch({storica:!c.storica}));r.append(st);
-    const stepper=(label,val,key,min,max,cls)=>{const s=el('span','stp');s.append(el('span',null,label));const m=el('button',null,'−');m.type='button';m.setAttribute('aria-label',`${c.name}: ${label} meno`);m.disabled=val<=min;m.addEventListener('click',()=>patch({[key]:val-1}));const b=el('b',cls,String(val));const pl=el('button',null,'+');pl.type='button';pl.setAttribute('aria-label',`${c.name}: ${label} più`);pl.disabled=val>=max;pl.addEventListener('click',()=>patch({[key]:val+1}));s.append(m,b,pl);return s};
-    r.append(stepper('Flessibilità',c.flex,'flex',1,5),stepper('Mancate presenze',c.noShow,'noShow',0,99,c.noShow?'ns':''));row.append(r);
-    const band=(c.am+c.pm<2||c.am===c.pm)?'non ancora nota':c.am>c.pm?'mattina':'pomeriggio';
-    row.append(el('div','note',`Fascia preferita: ${band} · Trattamento abituale: ${c.usual?svc(c.usual).name:'non ancora noto'}`));cb.append(row)});
-  /* mese */
-  const mo=$('month');mo.innerHTML='';
-  for(let i=0;i<60;i++){const d=add(S.now.date,i),x=(S.avail[op]||{})[d]||[],h=k=>x.some(([f])=>k==='am'?f<780:f>=780),r=el('div','mrow');r.append(el('span',null,long(d)));const g=el('div');g.style.display='flex';g.style.gap='4px';
-    [['am','Mattina'],['pm','Pomeriggio']].forEach(([k,l])=>{const b=el('button',null,l);b.type='button';b.setAttribute('aria-pressed',h(k));b.setAttribute('aria-label',`${long(d)}, ${l}`);b.addEventListener('click',()=>act({type:'half',op,date:d,half:k,on:!h(k)}));g.append(b)});r.append(g);mo.append(r)}
+  (S.clients[phone]?['Vorrei prenotare un refill volume giovedì pomeriggio','Devo spostare il mio appuntamento','Purtroppo non riesco a venire, devo annullare','Quanto costa?','1','Nessuno di questi']:['Buongiorno, vorrei fare le extension, è la prima volta','One to One','Mi chiamo Federica','Sabato mattina','1']).forEach(t=>sg.append(btn(null,t,()=>sendMsg(t))));
 }
-$('gateForm').addEventListener('submit',e=>{e.preventDefault();code=$('gateCode').value;try{localStorage.setItem('ll-code',code)}catch(x){}call('state')});
-$('setupForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('setupCode').value;if(v.length<6){$('err').textContent='Il codice deve avere almeno 6 caratteri.';return}await call('action',{type:'setcode',code:v});code=v;try{localStorage.setItem('ll-code',code)}catch(x){}$('setupCode').value='';call('state')});
-$('impBtn').addEventListener('click',()=>{const rows=$('impTxt').value.split('\n').map(l=>l.split(/[;\t,]/).map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({name:x[0],phone:x[1],storica:!/^(no|n|nuova)$/i.test(x[2]||'')}));if(!rows.length){$('err').textContent='Nessuna riga valida: servono almeno nome e telefono.';return}$('impTxt').value='';act({type:'import',op,rows})});
-$('addCl').addEventListener('change',()=>{$('addNew').hidden=$('addCl').value!==''});
-$('addForm').addEventListener('submit',async e=>{e.preventDefault();const ph=$('addCl').value||$('addPhone').value.trim();
-  if(!$('addCl').value&&(!$('addName').value.trim()||ph.replace(/\D/g,'').length<6)){$('err').textContent='Per una cliente nuova servono nome e telefono.';return}
-  await act({type:'addappt',op,phone:ph,name:$('addName').value.trim(),service:$('addSvc').value,date:$('addDate').value,start:+$('addTime').value});
-  $('addName').value='';$('addPhone').value='';addKey=''});
 function sendMsg(t){t=t.trim();if(!t)return;$('txt').value='';call('message',{phone,text:t})}
 $('form').addEventListener('submit',e=>{e.preventDefault();sendMsg($('txt').value)});
 $('who').addEventListener('change',e=>{if(e.target.value==='new'){phone='+39 347 '+String(Math.floor(100+Math.random()*900))+' '+String(Math.floor(1000+Math.random()*9000))}else phone=e.target.value;draw()});
-$('bDay').addEventListener('click',()=>act({type:'tick',minutes:1440}));
-$('bRem').addEventListener('click',()=>act({type:'reminders'}));
-$('bReal').addEventListener('click',()=>act({type:'realtime'}));
-let armed=0;$('bReset').addEventListener('click',e=>{if(Date.now()-armed<4000){armed=0;e.target.textContent='Azzera i dati di prova';phone=null;day=null;act({type:'reset'})}else{armed=Date.now();e.target.textContent='Tocca di nuovo per confermare'}});
-function show(w){['Chat','Ops'].forEach(x=>{const on=x===w;$('t'+x).setAttribute('aria-selected',on);$('p'+x).hidden=!on;if(on)$('d'+x).classList.remove('on')})}
+
+/* ---------- nuovo appuntamento ---------- */
+function openAdd(o={}){
+  const cs=$('addCl');cs.innerHTML='';{const ph0=el('option',null,'Scegli la cliente…');ph0.value='?';ph0.disabled=true;ph0.selected=true;cs.append(ph0)}Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name)).forEach(([ph,c])=>{const x=el('option',null,c.name+' · '+ph);x.value=ph;cs.append(x)});
+  const nw=el('option',null,'Nuova cliente…');nw.value='';cs.append(nw);if(o.phone)cs.value=o.phone;
+  const ss=$('addSvc');ss.innerHTML='';S.ops.find(x=>x.id===op).services.forEach(id=>{const x=el('option',null,`${svc(id).name} · ${svc(id).min} min`);x.value=id;ss.append(x)});
+  const c=S.clients[cs.value];if(c&&c.usual&&[...ss.options].some(x=>x.value===c.usual))ss.value=c.usual;
+  $('addDate').min=S.now.date;$('addDate').value=o.date||day;times($('addTime'),o.start!=null?o.start:600);$('addName').value='';$('addPhone').value='';$('addErr').textContent='';addSync();$('addDlg').showModal();
+}
+function addSync(){const neu=$('addCl').value==='',none=$('addCl').value==='?';$('addGo').disabled=none;$('addNew').hidden=!neu;const s=svc($('addSvc').value),st=+$('addTime').value;
+  $('addHint').textContent=`Finisce alle ${ft(st+s.min)}. La cliente riceve subito un messaggio con giorno e orario.`;
+  $('addGo').textContent=neu||none?'Fissa e avvisa la cliente':'Fissa e avvisa '+cname($('addCl').value)}
+['addCl','addSvc','addTime'].forEach(i=>$(i).addEventListener('change',()=>{if(i==='addCl'){const c=S.clients[$('addCl').value];if(c&&c.usual&&[...$('addSvc').options].some(x=>x.value===c.usual))$('addSvc').value=c.usual}addSync()}));
+$('addX').addEventListener('click',()=>$('addDlg').close());
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();const ph=$('addCl').value||$('addPhone').value.trim(),nm=$('addName').value.trim();
+  if(!$('addCl').value&&(!nm||ph.replace(/\D/g,'').length<6)){$('addErr').textContent='Per una cliente nuova servono nome e telefono.';return}
+  const d=$('addDate').value,st=+$('addTime').value,hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);
+  $('addGo').disabled=true;
+  try{const r=await fetch('/api/action',{method:'POST',headers:hd,body:JSON.stringify({type:'addappt',op,phone:ph,name:nm,service:$('addSvc').value,date:d,start:st})}),j=await r.json();
+    if(!r.ok){$('addErr').textContent=(j.error||'Non riuscito')+'. Scegli un altro orario.';return}
+    S=j;$('addDlg').close();day=d;scr='ag';draw();toast('Fissato per '+long(d)+' alle '+ft(st)+'. '+(nm||cname(ph))+' è stata avvisata.')}
+  catch(x){$('addErr').textContent='Connessione assente. Riprova.'}finally{$('addGo').disabled=false}});
+
+/* ---------- comandi ---------- */
+$('bAdd').addEventListener('click',()=>openAdd());
+$('todoGo').addEventListener('click',()=>go('av'));
+$('dPrev').addEventListener('click',()=>{day=add(day,-1);openA=openF=null;draw()});
+$('dNext').addEventListener('click',()=>{day=add(day,1);openA=openF=null;draw()});
+$('dToday').addEventListener('click',()=>{day=S.now.date;openA=openF=null;draw()});
+$('dPick').addEventListener('change',e=>{if(e.target.value){day=e.target.value;openA=openF=null;draw()}});
+$('q').addEventListener('input',()=>{openC=null;draw()});
+$('gateForm').addEventListener('submit',e=>{e.preventDefault();code=$('gateCode').value;try{localStorage.setItem('ll-code',code)}catch(x){}call('state')});
+$('setupForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('setupCode').value;if(v.length<6){toast('Il codice deve avere almeno 6 caratteri.',true);return}if(await call('action',{type:'setcode',code:v})){code=v;try{localStorage.setItem('ll-code',code)}catch(x){}$('setupCode').value='';call('state',null,'Codice salvato: ora il sistema è protetto.')}});
+$('impBtn').addEventListener('click',async()=>{const rows=$('impTxt').value.split('\n').map(l=>l.split(/[;\t,]/).map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({name:x[0],phone:x[1],storica:!/^(no|n|nuova)$/i.test(x[2]||'')}));if(!rows.length){toast('Nessuna riga valida: servono almeno nome e telefono.',true);return}if(await act({type:'import',op,rows},'Elenco caricato.'))$('impTxt').value=''});
 $('bOut').addEventListener('click',()=>{code='';try{localStorage.removeItem('ll-code')}catch(x){}$('gateCode').value='';$('gateErr').textContent='';$('gate').classList.add('on')});
-$('sAg').addEventListener('click',()=>{scr='ag';draw()});$('sCl').addEventListener('click',()=>{scr='cl';draw()});
-$('tChat').addEventListener('click',()=>show('Chat'));$('tOps').addEventListener('click',()=>show('Ops'));
-if(innerWidth>900)$('ctl').open=true;
+$('bDay').addEventListener('click',()=>act({type:'tick',minutes:1440}));
+$('bRem').addEventListener('click',()=>act({type:'reminders'},'Promemoria inviati.'));
+$('bReal').addEventListener('click',()=>act({type:'realtime'}));
+let armed=0;$('bReset').addEventListener('click',e=>{if(Date.now()-armed<4000){armed=0;e.target.textContent='Azzera i dati di prova';phone=null;day=null;act({type:'reset'},'Dati di prova azzerati.')}else{armed=Date.now();e.target.textContent='Tocca di nuovo per confermare'}});
 call('state');
 }
 </script>

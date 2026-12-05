@@ -46,9 +46,10 @@ export function parseRules(text, today) {
   if (/\boggi\b/.test(t)) r.date = today;
   else if (/dopodomani|dopo domani/.test(t)) r.date = addDays(today, 2);
   else if (/\bdomani\b/.test(t)) r.date = addDays(today, 1);
-  else if ((m = t.match(/\b(lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica)\b/))) { let d = (WD[m[1]] - weekday(today) + 7) % 7; if (d === 0) d = 7; if (/prossim[oa]|settimana prossima/.test(t) && d < 7 - weekday(today)) d += 7; r.date = addDays(today, d); }
+  // una data scritta per esteso vince sul nome del giorno ("martedì 15 dicembre" è il 15, non il primo martedì)
   else if ((m = t.match(/\b(\d{1,2}) (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\b/))) r.date = ymd(today, MO[m[2]], Number(m[1]));
   else if ((m = t.match(/\b(\d{1,2})[\/\-](\d{1,2})\b/))) r.date = ymd(today, Number(m[2]), Number(m[1]));
+  else if ((m = t.match(/\b(lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica)\b/))) { let d = (WD[m[1]] - weekday(today) + 7) % 7; if (d === 0) d = 7; if (/prossim[oa]|settimana prossima/.test(t) && d < 7 - weekday(today)) d += 7; r.date = addDays(today, d); }
   else if ((m = t.match(/\bil (\d{1,2})\b(?! ?[:.]\d)/))) { const d = Number(m[1]); let [y, mo] = today.split('-').map(Number); if (d < Number(today.slice(8))) mo++; r.date = ymd(today, mo > 12 ? 1 : mo, d); }
 
   if (!r.date && /settimana prossima|prossima settimana/.test(t)) r.dateFrom = addDays(today, ((8 - weekday(today)) % 7) || 7);

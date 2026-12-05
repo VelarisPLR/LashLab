@@ -212,9 +212,10 @@ export function opCancel(state, a) {
 }
 
 // ---------- ingresso ----------
-export async function handle(state, phone, text, auth) {
+export async function handle(state, phone, text, auth, parts) {
   phone = C.normPhone(phone) || String(phone);
-  say(state, phone, text, 'cli');
+  // più messaggi ravvicinati della stessa cliente: restano distinti nella chat, ma si capiscono e si rispondono insieme
+  (parts && parts.length ? parts : [text]).forEach(p => say(state, phone, p, 'cli'));
   const r = await understand(state, phone, text, auth), c = convo(state, phone), cl = who(state, phone);
   // Dopo il passaggio all'operatrice il chatbot tace su questa chat finché la cliente non torna a parlare di appuntamenti.
   const S_TEL = C.STUDIO_PHONE;

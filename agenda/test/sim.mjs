@@ -1,4 +1,5 @@
 // Prova locale del motore e del chatbot (senza AI): node test/sim.mjs
+process.env.LASHLAB_AGG_MS ??= '0';   // nelle prove l'attesa di aggregazione è azzerata, salvo dove è lei l'oggetto della prova
 import * as C from '../lib/core.js';
 import { handle, onTaken, sendReminder, startOpMove } from '../lib/bot.js';
 import * as B from '../lib/bot.js';

@@ -1,6 +1,7 @@
 // Prove dell'archivio (Rev.02): concorrenza, idempotenza, errori, migrazione, conflitti tra dispositivi, copie e ripristino.
 // Prima: bash test/prepara-prove.sh   Poi: node test/store.mjs
 // Le funzioni delle API sono chiamate direttamente, sull'archivio simulato con letture e scritture indipendenti.
+process.env.LASHLAB_AGG_MS ??= '0';   // nelle prove l'attesa di aggregazione è azzerata, salvo dove è lei l'oggetto della prova
 process.env.BLOB_READ_WRITE_TOKEN = 'solo-per-le-prove'; process.env.LASHLAB_DEMO = '1';
 const fake = await import('@vercel/blob');
 if (!fake.fault) { console.error('Serve l’archivio simulato: bash test/prepara-prove.sh'); process.exit(2); }

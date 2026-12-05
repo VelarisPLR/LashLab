@@ -1,5 +1,6 @@
 // Prove delle API e delle regole Rev.02: node test/api.mjs
 // Chiamano direttamente le funzioni (senza rete) sull'archivio in memoria, con dati sintetici.
+process.env.LASHLAB_AGG_MS ??= '0';   // nelle prove l'attesa di aggregazione è azzerata, salvo dove è lei l'oggetto della prova
 import action from '../api/action.js'; import stateApi from '../api/state.js'; import message from '../api/message.js';
 import * as C from '../lib/core.js'; import * as P from '../lib/push.js';
 let pass = 0, fail = 0;

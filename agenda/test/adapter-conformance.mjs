@@ -1,6 +1,7 @@
 // Prove di conformità dello Storage Adapter: valgono per qualsiasi adapter (memoria, Vercel Blob, in futuro PostgreSQL).
 // Uso: node test/adapter-conformance.mjs            → adapter in memoria e adapter Blob sull'archivio simulato
 //      import { conformance } e passare il proprio adapter per provarne uno nuovo.
+process.env.LASHLAB_AGG_MS ??= '0';   // nelle prove l'attesa di aggregazione è azzerata, salvo dove è lei l'oggetto della prova
 import { ConflictError } from '../lib/storage/errors.js';
 export async function conformance(make, label) {
   let pass = 0, fail = 0; const ok = (c, n, g) => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'} | [${label}] ${n}${c ? '' : ' | ' + JSON.stringify(g)}`); };

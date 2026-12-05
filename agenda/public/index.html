@@ -95,11 +95,14 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .man{display:grid;gap:8px;margin-top:10px}.man label{display:grid;gap:4px;font-size:14px}
 .man select,.man input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:0 12px;width:100%;font-size:16px}
 .man .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scr{display:flex;gap:8px;margin-bottom:4px}.scr button{flex:1}
+.oprole #pChat,.oprole #tChat,.oprole #ctl,.oprole #opBox,.oprole #codesBox,.oprole .tabs{display:none!important}
+.oprole .work{grid-template-columns:1fr}.oprole #pOps{display:block!important}
 body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
 </style>
 </head>
 <body>
-<div id="gate"><form id="gateForm"><h2>Codice di accesso</h2><p class="note">Questo sistema è protetto. Inserisci il codice scelto alla prima apertura.</p><input id="gateCode" type="password" autocomplete="current-password" aria-label="Codice di accesso"><button class="pill gold" type="submit">Entra</button><p class="note" id="gateErr" role="alert"></p></form></div>
+<div id="gate"><form id="gateForm"><h2>Codice di accesso</h2><p class="note">Questo sistema è protetto. Inserisci il tuo codice personale.</p><input id="gateCode" type="password" autocomplete="current-password" aria-label="Codice di accesso"><button class="pill gold" type="submit">Entra</button><p class="note" id="gateErr" role="alert"></p></form></div>
 <div id="setup"><form id="setupForm"><span>Il sistema è aperto a chiunque abbia il link. Scegli un codice di accesso (almeno 6 caratteri) prima di caricare clienti reali:</span><input id="setupCode" type="password" autocomplete="new-password" minlength="6" aria-label="Nuovo codice di accesso"><button class="pill gold" type="submit">Proteggi</button></form></div>
 <header class="top"><div class="in">
   <h1>LashLab · Agenda e assistente WhatsApp</h1>
@@ -129,10 +132,12 @@ body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
     </div>
   </section>
   <section id="pOps" hidden><div class="ops">
-    <div class="box"><h2>Operatrice</h2><p class="note">Ognuna vede solo la propria agenda e le proprie clienti.</p><div class="who" id="opsel" style="margin-top:10px"></div></div>
-    <div class="box"><h2>Nuove clienti da assegnare</h2><p class="note">Arrivano a tutte: chi decide di prenderla tocca “La prendo io”.</p><div id="req"></div></div>
-    <div class="box"><h2>Avvisi</h2><div id="ntc"></div></div>
-    <div class="box"><h2>Agenda</h2>
+    <div class="box" id="opBox"><h2>Operatrice</h2><p class="note">Stai guardando come amministratore: puoi passare da un’agenda all’altra. Ogni operatrice, entrando con il proprio codice, vede solo la sua.</p><div class="who" id="opsel" style="margin-top:10px"></div></div>
+    <p class="note" id="meLine" hidden><b id="meName"></b> · <button type="button" id="bOut" style="background:none;border:0;text-decoration:underline;padding:8px 0;color:inherit">Esci</button></p>
+    <div class="scr" role="tablist" aria-label="Schermata"><button class="pill" role="tab" id="sAg" type="button">Agenda</button><button class="pill" role="tab" id="sCl" type="button">Clienti</button></div>
+    <div class="box" data-scr="ag"><h2>Nuove clienti da assegnare</h2><p class="note">Arrivano a tutte: chi decide di prenderla tocca “La prendo io”.</p><div id="req"></div></div>
+    <div class="box" data-scr="ag"><h2>Avvisi</h2><div id="ntc"></div></div>
+    <div class="box" data-scr="ag"><h2>Agenda</h2><p class="note">I prossimi 60 giorni: scorri i giorni di lato.</p>
       <div class="days" id="days"></div>
       <h3 id="dayTitle" style="font-size:22px"></h3>
       <div class="av" id="av"></div>
@@ -145,9 +150,10 @@ body.busy .send button,body.busy .acts button,body.busy .pill{opacity:.6}
           <div class="two"><label>Giorno<input id="addDate" type="date" required></label><label>Orario<select id="addTime"></select></label></div>
           <button class="pill gold" type="submit">Aggiungi e avvisa la cliente</button></form></details>
     </div>
-    <div class="box"><h2>Clienti</h2><p class="note">Cinque caratteristiche per cliente. Storica, flessibilità ai cambi e mancate presenze si correggono qui; fascia preferita e trattamento abituale li impara il sistema dalle prenotazioni.</p><div id="clients"></div>
+    <div class="box" data-scr="cl"><h2>Clienti</h2><p class="note">Cinque caratteristiche per cliente. Storica, flessibilità ai cambi e mancate presenze si correggono qui; fascia preferita e trattamento abituale li impara il sistema dalle prenotazioni.</p><div id="clients"></div>
       <details class="imp"><summary>Carica un elenco di clienti</summary><p class="note">Una cliente per riga: nome; telefono; storica sì o no. Vengono assegnate all’operatrice selezionata.</p><textarea id="impTxt" placeholder="Maria Rossi; 333 1234567; sì" aria-label="Elenco clienti"></textarea><p style="margin:8px 0 0"><button class="pill" id="impBtn" type="button">Carica elenco</button></p></details></div>
-    <div class="box"><details><summary>Disponibilità del mese</summary><p class="note">Indica quando sei in servizio: il sistema propone alle clienti solo quegli orari. Se togli una fascia con appuntamenti, le clienti ricevono la richiesta di spostamento.</p><div class="month" id="month"></div></details></div>
+    <div class="box" data-scr="ag"><details><summary>Disponibilità dei prossimi 60 giorni</summary><p class="note">Indica quando sei in servizio: il sistema propone alle clienti solo quegli orari. Se togli una fascia con appuntamenti, le clienti ricevono la richiesta di spostamento.</p><div class="month" id="month"></div></details></div>
+    <div class="box" id="codesBox" data-scr="ag" hidden><h2>Accessi delle operatrici</h2><p class="note">Scegli un codice per ciascuna (almeno 6 caratteri) e consegnalo solo a lei: entrando con quel codice vede soltanto la propria agenda e le proprie clienti.</p><div id="codes"></div></div>
   </div></section>
 </main>
 <script>
@@ -157,7 +163,7 @@ const pad=n=>String(n).padStart(2,'0'), ft=m=>pad(Math.floor(m/60))+':'+pad(m%60
 const WD=['dom','lun','mar','mer','gio','ven','sab'], WDL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'], MO=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const dt=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,g))}, add=(d,n)=>{const t=dt(d);t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
 const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`};
-let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''}, code='', moving=null, addKey='';
+let S=null, phone=null, op='jona', day=null, seen={chat:0,ops:''}, code='', moving=null, addKey='', scr='ag';
 const times=(sel,val)=>{sel.innerHTML='';for(let m=420;m<=1260;m+=30){const o=el('option',null,ft(m));o.value=m;if(m===val)o.selected=true;sel.append(o)}};
 try{code=localStorage.getItem('ll-code')||''}catch(e){}
 
@@ -173,12 +179,17 @@ const svc=id=>S.services.find(s=>s.id===id), opn=id=>S.ops.find(o=>o.id===id).na
 function draw(){
   if(!day||day<S.now.date)day=S.now.date;
   $('setup').classList.toggle('on',!S.locked);
+  const isOp=S.role!=='admin';document.body.classList.toggle('oprole',isOp);if(isOp)op=S.role;
+  $('meLine').hidden=!S.locked;$('meName').textContent=isOp?'Agenda di '+opn(S.role):'Amministratore';
+  document.querySelectorAll('[data-scr]').forEach(b=>{b.style.display=b.dataset.scr===scr?'':'none'});$('sAg').setAttribute('aria-pressed',scr==='ag');$('sCl').setAttribute('aria-pressed',scr==='cl');
+  const cb0=$('codesBox');cb0.hidden=isOp||!S.locked;if(!cb0.hidden&&!$('codes').dataset.k){$('codes').dataset.k=1;S.ops.forEach(o=>{const f=el('form','man'),l=el('label',null,o.name),i=el('input'),b=el('button','pill','Imposta il codice di '+o.name),st=el('span','note');i.type='password';i.autocomplete='new-password';i.minLength=6;st.id='cs-'+o.id;l.append(i);b.type='submit';f.append(l,st,b);f.addEventListener('submit',async e=>{e.preventDefault();if(i.value.length<6){$('err').textContent='Il codice deve avere almeno 6 caratteri.';return}await act({type:'setopcode',op:o.id,code:i.value});i.value=''});$('codes').append(f)})}
+  if(S.opCodes)S.ops.forEach(o=>{const x=$('cs-'+o.id);if(x)x.textContent=S.opCodes[o.id]?'Codice impostato: puoi sostituirlo.':'Nessun codice: per ora non può entrare da sola.'});
   $('clock').textContent='Ora del sistema: '+S.now.label+(S.now.simulated?' (simulata)':'');
   $('tAi').textContent={ok:'AI attiva',ready:'AI pronta',card:'AI in attesa: manca la carta su Vercel',error:'AI non raggiungibile: uso le regole',off:'AI non attiva: uso le regole'}[S.ai]||'AI';$('tAi').classList.toggle('on',S.ai==='ok'||S.ai==='ready');
   $('tSt').textContent=S.storage==='blob'?'Dati salvati':'Dati temporanei';$('tSt').classList.toggle('on',S.storage==='blob');
   /* chi scrive */
   const w=$('who'),known=Object.entries(S.clients),extra=Object.keys(S.chats).filter(p=>!S.clients[p]);
-  if(!phone)phone=known[0][0];
+  if(!phone)phone=known[0]?known[0][0]:'+39 000 000 0000';
   w.innerHTML='';
   known.slice(0,60).forEach(([p,c])=>{const o=el('option',null,`${c.name} · cliente di ${opn(c.op)} · ${p}`);o.value=p;w.append(o)});
   extra.forEach(p=>{const o=el('option',null,`Numero non ancora in rubrica · ${p}`);o.value=p;w.append(o)});
@@ -211,8 +222,8 @@ function draw(){
   if(!mine.length)nt.append(el('p','empty','Nessun avviso.'));mine.forEach(n=>nt.append(el('div','nt',n.text)));
   /* giorni */
   const ds=$('days');ds.innerHTML='';
-  for(let i=0;i<14;i++){const d=add(S.now.date,i),t=dt(d),n=S.appts.filter(a=>a.op===op&&a.date===d&&a.status!=='cancelled'&&a.status!=='noshow').length,on=((S.avail[op]||{})[d]||[]).length>0;
-    const b=el('button',on?'':'off');b.type='button';b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',long(d)+', '+n+' appuntamenti');b.append(el('span',null,WD[t.getUTCDay()]+' '+t.getUTCDate()),el('small',null,on?(n?n+' app.':'libero'):'chiuso'));b.addEventListener('click',()=>{day=d;draw()});ds.append(b)}
+  for(let i=0;i<60;i++){const d=add(S.now.date,i),t=dt(d),n=S.appts.filter(a=>a.op===op&&a.date===d&&a.status!=='cancelled'&&a.status!=='noshow').length,on=((S.avail[op]||{})[d]||[]).length>0;
+    const b=el('button',on?'':'off');b.type='button';b.setAttribute('aria-pressed',d===day);b.setAttribute('aria-label',long(d)+', '+n+' appuntamenti');b.append(el('span',null,WD[t.getUTCDay()]+' '+t.getUTCDate()+(t.getUTCDate()===1||i===0?' '+MO[t.getUTCMonth()].slice(0,3):'')),el('small',null,on?(n?n+' app.':'libero'):'chiuso'));b.addEventListener('click',()=>{day=d;draw()});ds.append(b)}
   $('dayTitle').textContent=long(day)[0].toUpperCase()+long(day).slice(1);
   const iv=(S.avail[op]||{})[day]||[],has=h=>iv.some(([f])=>h==='am'?f<780:f>=780);
   const av=$('av');av.innerHTML='';av.append(el('span','note','In servizio:'));
@@ -263,7 +274,7 @@ function draw(){
     row.append(el('div','note',`Fascia preferita: ${band} · Trattamento abituale: ${c.usual?svc(c.usual).name:'non ancora noto'}`));cb.append(row)});
   /* mese */
   const mo=$('month');mo.innerHTML='';
-  for(let i=0;i<28;i++){const d=add(S.now.date,i),x=(S.avail[op]||{})[d]||[],h=k=>x.some(([f])=>k==='am'?f<780:f>=780),r=el('div','mrow');r.append(el('span',null,long(d)));const g=el('div');g.style.display='flex';g.style.gap='4px';
+  for(let i=0;i<60;i++){const d=add(S.now.date,i),x=(S.avail[op]||{})[d]||[],h=k=>x.some(([f])=>k==='am'?f<780:f>=780),r=el('div','mrow');r.append(el('span',null,long(d)));const g=el('div');g.style.display='flex';g.style.gap='4px';
     [['am','Mattina'],['pm','Pomeriggio']].forEach(([k,l])=>{const b=el('button',null,l);b.type='button';b.setAttribute('aria-pressed',h(k));b.setAttribute('aria-label',`${long(d)}, ${l}`);b.addEventListener('click',()=>act({type:'half',op,date:d,half:k,on:!h(k)}));g.append(b)});r.append(g);mo.append(r)}
 }
 $('gateForm').addEventListener('submit',e=>{e.preventDefault();code=$('gateCode').value;try{localStorage.setItem('ll-code',code)}catch(x){}call('state')});
@@ -282,6 +293,8 @@ $('bRem').addEventListener('click',()=>act({type:'reminders'}));
 $('bReal').addEventListener('click',()=>act({type:'realtime'}));
 let armed=0;$('bReset').addEventListener('click',e=>{if(Date.now()-armed<4000){armed=0;e.target.textContent='Azzera i dati di prova';phone=null;day=null;act({type:'reset'})}else{armed=Date.now();e.target.textContent='Tocca di nuovo per confermare'}});
 function show(w){['Chat','Ops'].forEach(x=>{const on=x===w;$('t'+x).setAttribute('aria-selected',on);$('p'+x).hidden=!on;if(on)$('d'+x).classList.remove('on')})}
+$('bOut').addEventListener('click',()=>{code='';try{localStorage.removeItem('ll-code')}catch(x){}$('gateCode').value='';$('gateErr').textContent='';$('gate').classList.add('on')});
+$('sAg').addEventListener('click',()=>{scr='ag';draw()});$('sCl').addEventListener('click',()=>{scr='cl';draw()});
 $('tChat').addEventListener('click',()=>show('Chat'));$('tOps').addEventListener('click',()=>show('Ops'));
 if(innerWidth>900)$('ctl').open=true;
 call('state');

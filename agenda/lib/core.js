@@ -1,9 +1,9 @@
 // Motore delle prenotazioni: funzioni pure su un unico oggetto di stato.
 // Date come 'YYYY-MM-DD', orari come minuti dalla mezzanotte, fuso Europe/Rome.
 
-export const VERSION = 3;           // cambia quando cambia la forma dei dati salvati
+export const VERSION = 4;           // cambia quando cambia la forma dei dati salvati
 export const STEP = 30;            // granularità degli orari proposti (minuti)
-export const HORIZON = 28;         // giorni in avanti in cui si cercano orari
+export const HORIZON = 60;         // giorni in avanti in cui si cercano orari
 const WD = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
@@ -45,7 +45,7 @@ export function learnBooking(state, phone, service, start) { const cl = state.cl
 export function bumpFlex(state, phone, delta) { const cl = state.clients[phone]; if (cl) cl.flex = Math.max(1, Math.min(5, cl.flex + delta)); }
 export function markNoShow(state, apptId) { const a = state.appts.find(x => x.id === apptId), n = now(state); if (!a || a.status === 'cancelled' || a.status === 'noshow' || a.date > n.date) return null; a.status = 'noshow'; const cl = state.clients[a.phone]; if (cl) cl.noShow++; return a; }
 export function patchClient(state, phone, p) { const cl = state.clients[phone]; if (!cl) return; if (typeof p.storica === 'boolean') cl.storica = p.storica; if (Number.isInteger(p.flex)) cl.flex = Math.max(1, Math.min(5, p.flex)); if (Number.isInteger(p.noShow)) cl.noShow = Math.max(0, Math.min(99, p.noShow)); }
-export function importClients(state, opId, rows) { let n = 0; for (const r of rows.slice(0, 500)) { const name = String(r.name || '').trim().slice(0, 40), phone = String(r.phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 24); if (!name || phone.replace(/\D/g, '').length < 6) continue; if (state.clients[phone]) { state.clients[phone].name = name; if (typeof r.storica === 'boolean') state.clients[phone].storica = r.storica; } else state.clients[phone] = newClient(name, opId, { storica: r.storica !== false }); n++; } return n; }
+export function importClients(state, opId, rows) { let n = 0; for (const r of rows.slice(0, 500)) { const name = String(r.name || '').trim().slice(0, 40), phone = String(r.phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 24); if (!name || phone.replace(/\D/g, '').length < 6) continue; if (state.clients[phone] && state.clients[phone].op !== opId) continue; if (state.clients[phone]) { state.clients[phone].name = name; if (typeof r.storica === 'boolean') state.clients[phone].storica = r.storica; } else state.clients[phone] = newClient(name, opId, { storica: r.storica !== false }); n++; } return n; }
 
 // --- disponibilità e orari liberi ---
 const overlaps = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
@@ -172,7 +172,7 @@ export function seed(clockDate) {
   avail: { jona: {}, erodita: {} }, clients: {}, appts: [], blocks: [], requests: [], convo: {}, chats: {}, notices: [] };
   if (clockDate) setClock(state, clockDate, 9 * 60);
   const today = now(state).date;
-  for (let i = 0; i < 35; i++) {
+  for (let i = 0; i < 75; i++) {
     const d = addDays(today, i), w = weekday(d);
     if (w >= 1 && w <= 5) state.avail.jona[d] = [[9 * 60, 13 * 60], [14 * 60, 18 * 60]]; else if (w === 6) state.avail.jona[d] = [[9 * 60, 13 * 60]];
     if (w >= 2 && w <= 6) state.avail.erodita[d] = [[9 * 60 + 30, 13 * 60], [14 * 60, 19 * 60]];

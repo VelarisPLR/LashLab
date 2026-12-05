@@ -9,11 +9,12 @@ ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlab-seven.vercel.app'   # da sostituire con il dominio definitivo
 INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
-V = '6'                                     # versione di css/js per la cache
+V = '7'                                     # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
 TEL_SHOW, TEL, WA = '351 758 1911', '+393517581911', '393517581911'
 IG = 'https://www.instagram.com/lashlab_studio_villanuovabs/'
+AGENCY = 'https://drome-site.vercel.app/'   # agenzia che ha realizzato il sito; da aggiornare quando DROME avrà il suo dominio
 MAPS = 'https://maps.app.goo.gl/PpTxQgeD3phNrBEP8'
 WA_GENERIC = f'https://wa.me/{WA}?text=Ciao%20LashLab!%20Vorrei%20prenotare%20un%20appuntamento.'
 
@@ -218,7 +219,7 @@ def footer():
     <address>{STREET}<br>{CAP} {CITY} ({PROV})<br><a href="tel:{TEL}">{TEL_SHOW}</a><br><a href="{IG}" rel="noopener">Instagram</a> · <a href="{MAPS}" rel="noopener">Indicazioni</a></address></div>
   <div><h2>Trattamenti</h2><ul>{sv}</ul></div>
   <div><h2>Lo studio</h2><ul><li><a href="/prezzi/">Prezzi</a></li><li><a href="/lo-studio/">Lo studio</a></li><li><a href="/faq/">Domande frequenti</a></li><li><a href="/contatti/">Contatti e prenotazione</a></li><li><a href="/privacy/">Privacy</a></li></ul></div>
-</div><div class="legal">© <span id="year">2026</span> LashLab · {CITY} ({PROV})</div></footer>
+</div><div class="legal"><span>© <span id="year">2026</span> LashLab · {CITY} ({PROV})</span><span class="credit">Sito realizzato da <a href="{AGENCY}" target="_blank" rel="noopener">drome.</a></span></div></footer>
 </body></html>'''
 
 def faq_html(items):

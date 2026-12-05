@@ -1,0 +1,41 @@
+== Prenotazione standard di una cliente abituale ==
+PASS | la disponibilità arriva come lista: 3 orari + “Mostrami altri orari” + “Contatta operatrice”
+PASS | ogni orario mostra trattamento, durata, prezzo e operatrice
+PASS | identificativi opachi e univoci (nessuna data o ora al loro interno)
+PASS | titoli e descrizioni entro i limiti di WhatsApp (24 e 72 caratteri)
+PASS | mostrare le alternative non occupa alcun orario
+PASS | la selezione prenota subito, senza seconda conferma; la conferma riporta trattamento, operatrice, durata e prezzo
+PASS | quattro messaggi in tutto (richiesta, lista, selezione, conferma)
+PASS | misure registrate: 1 prenotazione, 4 messaggi, 0 chiamate AI
+== Integrità delle selezioni ==
+PASS | stessa selezione ripetuta: nessun effetto, nessun doppione
+PASS | identificativo di un’altra cliente: rifiutato, nessuna prenotazione
+PASS | identificativo inventato: rifiutato
+PASS | selezione con un valore in chiaro al posto dell’identificativo: respinta (400)
+PASS | proposta scaduta: nessuna prenotazione, arriva una lista aggiornata
+PASS | orario occupato nel frattempo: nessuna doppia prenotazione, nuova lista
+== Alternative, testo libero, intervento umano ==
+PASS | “Mostrami altri orari”: una nuova lista con orari diversi
+PASS | il testo libero resta sempre utilizzabile (“la 1”)
+PASS | “Contatta operatrice”: conversazione passata all’operatrice, assistente fermo
+PASS | dopo il passaggio l’assistente non risponde più
+== Trattamento, fascia, promemoria, annullamento ==
+PASS | scelta del trattamento con pulsanti
+PASS | preferenza mattina o pomeriggio con pulsanti
+PASS | dopo “Pomeriggio” arrivano solo orari del pomeriggio
+PASS | promemoria con pulsanti; fuori dalla finestra di 24 ore è segnato come modello approvato
+PASS | “Confermo”: appuntamento confermato
+PASS | “Annulla”: chiede conferma esplicita, l’appuntamento resta
+PASS | “Sì, annulla”: appuntamento annullato
+PASS | spostamento proposto dall’operatrice: gli orari arrivano come lista
+PASS | accettazione dello spostamento con un tocco
+== Nuova cliente: modulo ==
+PASS | alla nuova cliente arriva il modulo di registrazione
+PASS | modulo con trattamento inesistente: rifiutato e riproposto
+PASS | modulo valido: richiesta alle operatrici con nome, trattamento e preferenza
+PASS | modulo inviato due volte: una sola richiesta
+PASS | modulo usato da un altro numero: rifiutato
+== Senza AI ==
+PASS | nessuna selezione ha generato chiamate AI
+
+33 superati, 0 falliti

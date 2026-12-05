@@ -138,6 +138,20 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .msgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--band)}
 .m{max-width:86%;padding:9px 13px;border-radius:16px;white-space:pre-line;overflow-wrap:anywhere}
 .m.bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.tpl{margin-top:6px;font-size:12px;opacity:.7;font-style:italic}
+.ui{align-self:flex-start;display:flex;flex-direction:column;gap:6px;width:86%;max-width:340px}
+.ui.off{opacity:.5}
+.uib,.uir{min-height:44px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;text-align:center;cursor:pointer}
+.uib{font-weight:500}
+.uir{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;margin-top:6px}
+.uir .d{font-size:12.5px;opacity:.72;margin-top:2px}
+.uib:disabled,.uir:disabled{cursor:default}
+.uil{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel)}
+.uil summary{min-height:28px;font-weight:500;cursor:pointer;text-align:center}
+.uif{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.uif label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.uif input,.uif select{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff;color:#222}
+.kpi{align-self:stretch;font-size:12.5px;opacity:.75;border-top:1px dashed var(--line);padding-top:8px;margin-top:6px}
 .m.cli{align-self:flex-end;background:var(--esp);color:#f6ead9;border-bottom-right-radius:4px}
 .hint{align-self:center;font-size:13px;color:var(--soft);text-align:center;padding:20px 10px}
 .sugg{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line)}
@@ -460,10 +474,24 @@ function drawChat(){
   w.value=phone;
   const ms=$('msgs'),chat=S.chats[phone]||[];ms.innerHTML='';
   if(!chat.length)ms.append(el('div','hint','Nessun messaggio. Scrivi qui sotto come farebbe la cliente, oppure tocca un esempio.'));
-  chat.forEach(m=>ms.append(el('div','m '+(m.who==='cli'?'cli':'bot'),m.text)));ms.scrollTop=ms.scrollHeight;
+  chat.forEach((m,i)=>{const b=el('div','m '+(m.who==='cli'?'cli':'bot'),m.text);
+    if(m.tpl)b.append(el('div','tpl','Fuori dalle 24 ore: parte come modello approvato'));
+    ms.append(b);if(m.ui)ms.append(uiBox(m.ui,i===chat.length-1))});
+  if(S.kpi&&S.kpi.percorsi_avviati){const k=S.kpi,v=x=>x==null?'–':String(x).replace('.',',');ms.append(el('div','kpi',`Misure: ${k.prenotazioni_completate} prenotazioni su ${k.percorsi_avviati} richieste · ${v(k.messaggi_medi)} messaggi e ${v(k.chiamate_ai_medie)} chiamate AI in media · ${v(k.secondi_medi)} s · intervento umano ${v(k.intervento_umano_pct)}%`))}
+  ms.scrollTop=ms.scrollHeight;
   const sg=$('sugg');sg.innerHTML='';
   (S.clients[phone]?['Vorrei prenotare un refill volume giovedì pomeriggio','Devo spostare il mio appuntamento','Purtroppo non riesco a venire, devo annullare','Quanto costa?','1','Nessuno di questi']:['Buongiorno, vorrei fare le extension, è la prima volta','One to One','Mi chiamo Federica','Sabato mattina','1']).forEach(t=>sg.append(btn(null,t,()=>sendMsg(t))));
 }
+// Pulsanti, liste e moduli come li mostrerà WhatsApp. Solo l'ultimo messaggio è attivo; al server va soltanto l'identificativo.
+function uiBox(u,live){const w=el('div','ui'+(live?'':' off')),pick=id=>live&&call('message',{phone,sel:id});
+  if(u.type==='buttons')u.items.forEach(it=>{const b=btn('uib',it.title,()=>pick(it.id));b.disabled=!live;w.append(b)});
+  else if(u.type==='list'){const d=el('details','uil');d.open=live;d.append(el('summary',null,'☰ '+(u.button||'Scegli')));
+    u.items.forEach(it=>{const b=btn('uir',null,()=>pick(it.id));b.append(el('span','t',it.title));if(it.desc)b.append(el('span','d',it.desc));b.disabled=!live;d.append(b)});w.append(d)}
+  else if(u.type==='flow'){const d=el('details','uil');d.append(el('summary',null,'▤ '+(u.cta||'Compila')));const f=el('form','uif');
+    u.fields.forEach(x=>{const l=el('label',null,x.label);let i;if(x.type==='select'){i=el('select');x.options.forEach(o=>{const op=el('option',null,o.label);op.value=o.v;i.append(op)})}else{i=el('input');i.type='text';i.maxLength=60;i.autocomplete='off'}i.name=x.k;i.disabled=!live;l.append(i);f.append(l)});
+    const sb=btn('uib','Invia modulo');sb.type='submit';sb.disabled=!live;f.append(sb);
+    f.addEventListener('submit',e=>{e.preventDefault();if(!live)return;const data={};u.fields.forEach(x=>data[x.k]=f.elements[x.k].value);call('message',{phone,flow:{id:u.id,data}})});d.append(f);w.append(d)}
+  return w}
 function sendMsg(t){t=t.trim();if(!t)return;$('txt').value='';call('message',{phone,text:t})}
 $('form').addEventListener('submit',e=>{e.preventDefault();sendMsg($('txt').value)});
 $('who').addEventListener('change',e=>{if(e.target.value==='new'){phone='+39 347 '+String(Math.floor(100+Math.random()*900))+' '+String(Math.floor(1000+Math.random()*9000))}else phone=e.target.value;draw()});

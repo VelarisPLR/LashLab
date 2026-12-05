@@ -34,7 +34,7 @@ export function now(state) {
 }
 export const setClock = (state, date, min) => { state.clock = `${date}T${fmtTime(min)}`; };
 
-const uid = p => `${p}_${randomUUID()}`;   // identificativi non prevedibili e senza collisioni tra istanze
+export const uid = p => `${p}_${randomUUID()}`;   // identificativi non prevedibili e senza collisioni tra istanze
 export const op = (state, id) => state.ops.find(o => o.id === id);
 export const svc = (state, id) => state.services.find(s => s.id === id);
 export const opsFor = (state, serviceId) => state.ops.filter(o => o.services.includes(serviceId));

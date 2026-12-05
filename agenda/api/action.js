@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     if (a.type === 'setcode') { if (state.auth) return send(res, 409, { error: 'Il codice è già stato impostato' }); if (String(a.code || '').length < 6) return send(res, 400, { error: 'Il codice deve avere almeno 6 caratteri' }); setCode(state, a.code); await save(state); return send(res, 200, view(state, req, 'admin')); }
     const who = role(state, req); if (!who) return deny(res);
     if (who !== 'admin') {   // un'operatrice agisce solo sulla propria agenda e sulle proprie clienti
-      if (!['take', 'half', 'block', 'free', 'cancel', 'noshow', 'client', 'import', 'addappt', 'moveappt', 'calkey', 'pushsub', 'pushoff', 'pushtest'].includes(a.type)) return send(res, 403, { error: 'Azione riservata a chi amministra il sistema' });
+      if (!['take', 'half', 'block', 'free', 'cancel', 'noshow', 'client', 'import', 'addappt', 'moveappt', 'calkey', 'pushsub', 'pushoff'].includes(a.type)) return send(res, 403, { error: 'Azione riservata a chi amministra il sistema' });
       a.op = who;
       if (a.appt && !state.appts.some(x => x.id === a.appt && x.op === who)) return send(res, 403, { error: 'Appuntamento di un’altra operatrice' });
       if (a.type === 'client' && (state.clients[String(a.phone || '')] || {}).op !== who) return send(res, 403, { error: 'Cliente di un’altra operatrice' });
@@ -29,7 +29,6 @@ export default async function handler(req, res) {
       case 'addappt': { if (!isOp(a.op)) break; const r = C.manualBook(state, { opId: a.op, phone: a.phone, name: a.name, service: a.service, date: a.date, start: a.start }); if (r.error) return send(res, 400, { error: r.error }); opBooked(state, r.appt); break; }
       case 'moveappt': { const r = C.manualMove(state, a.appt, a.date, a.start); if (r.error) return send(res, 400, { error: r.error }); opMoved(state, r.appt, r.old); break; }
       case 'pushsub': { if (!isOp(a.op) || !P.subscribe(state, a.op, a.sub)) return send(res, 400, { error: 'Questo telefono non può ricevere notifiche' }); break; }
-      case 'pushtest': { if (!isOp(a.op)) break; const r = await P.test(state, a.op, P.siteOf(req)); await save(state); return send(res, 200, { ...view(state, req, who), pushTest: r }); }
       case 'pushoff': { P.unsubscribe(state, String((a.sub || {}).endpoint || a.endpoint || '')); break; }
       case 'calkey': { if (!isOp(a.op)) break; (state.cal = state.cal || {})[a.op] = randomBytes(24).toString('base64url'); break; }
       case 'noshow': { const x = C.markNoShow(state, a.appt); if (x) C.notice(state, x.op, `${(state.clients[x.phone] || {}).name || x.phone} segnata come non presentata: d’ora in poi riceve due promemoria.`); break; }

@@ -358,7 +358,7 @@ function draw(){
     if(ios&&!home){pb.append(el('p',null,'Per ricevere le notifiche, installa prima l’app sul telefono:'));const ol=el('ol');ol.style.cssText='margin:0;padding-left:22px;display:grid;gap:4px';['Apri questa pagina in Safari.','Tocca il pulsante Condividi (il quadrato con la freccia).','Scegli “Aggiungi alla schermata Home”.','Apri LashLab dalla nuova icona e torna qui.'].forEach(t=>ol.append(el('li',null,t)));pb.append(ol)}
     else if(!can)pb.append(el('p','note','Questo browser non permette le notifiche. Gli avvisi restano visibili qui sotto.'));
     else if(Notification.permission==='denied')pb.append(el('p',null,'Le notifiche sono bloccate nelle impostazioni del telefono per questa app. Riattivale da Impostazioni → Notifiche → LashLab.'));
-    else if(pushOn){pb.append(el('p',null,'✓ Attive. Ricevi un avviso quando arriva una nuova cliente da assegnare o quando una cliente annulla, sposta o chiede di te.'),btn('pill gold','Invia una notifica di prova',pushTest),btn('pill','Disattiva su questo telefono',pushStop))}
+    else if(pushOn){pb.append(el('p',null,'✓ Attive. Ricevi un avviso quando arriva una nuova cliente da assegnare o quando una cliente annulla, sposta o chiede di te.'),btn('pill','Disattiva su questo telefono',pushStop))}
     else{pb.append(el('p','note','Ricevi un avviso quando arriva una nuova cliente da assegnare o quando una cliente annulla, sposta o chiede di te. L’avviso non contiene dati delle clienti: i dettagli si leggono qui.'),btn('pill gold',pushBusy?'Attivazione…':'Attiva le notifiche',pushStart))}}
   /* ---------- clienti ---------- */
   const q=$('q').value.trim().toLowerCase(),qd=q.replace(/\D/g,''),cb=$('clients');cb.innerHTML='';
@@ -477,10 +477,6 @@ async function pushStart(){if(pushBusy)return;pushBusy=true;draw();
     const r=swReg||await navigator.serviceWorker.ready,s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(S.pushKey)});
     if(await act({type:'pushsub',op,sub:s.toJSON()},'Notifiche attive su questo telefono.'))pushOn=true;else await s.unsubscribe()}
   catch(e){toast('Attivazione non riuscita: '+(e.message||e)+'.',true)}finally{pushBusy=false;draw()}}
-async function pushTest(){if(!await act({type:'pushtest',op}))return;const r=S.pushTest||[];
-  if(!r.length)toast('Nessun telefono registrato per '+opn(op)+': disattiva e riattiva le notifiche.',true);
-  else if(r.every(x=>x.status>=200&&x.status<300))toast('Notifica di prova inviata a '+(r.length===1?'1 telefono':r.length+' telefoni')+'. Dovrebbe arrivare entro pochi secondi.');
-  else{const b=r.find(x=>!(x.status>=200&&x.status<300));toast('Invio rifiutato ('+(b.status||'nessuna risposta')+' da '+b.host+')'+(b.detail?': '+b.detail:'')+'.',true)}}
 async function pushStop(){try{const r=swReg||await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await act({type:'pushoff',sub:{endpoint:s.endpoint}});await s.unsubscribe()}pushOn=false;toast('Notifiche disattivate su questo telefono.')}catch(e){toast('Non riuscito: '+(e.message||e)+'.',true)}draw()}
 /* ---------- comandi ---------- */
 $('bAdd').addEventListener('click',()=>openAdd());

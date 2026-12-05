@@ -1,8 +1,8 @@
 Same-slot API mock: [ 409, 200 ] persisted new appointments: 1
 archivio: lettura fallita Error: 503 simulated
 StorageError: Archivio non raggiungibile
-    at readRaw (file:///home/claude/lashlab/agenda/lib/store.js:24:142)
-    at async load (file:///home/claude/lashlab/agenda/lib/store.js:53:15)
+    at Object.read (file:///home/claude/lashlab/agenda/lib/storage/blob.js:13:125)
+    at async load (file:///home/claude/lashlab/agenda/lib/store.js:38:33)
     at async handler (file:///home/claude/lashlab/agenda/api/state.js:6:17)
     at async call (file:///home/claude/lashlab/agenda/test/indipendenti/adattato-independent-api.mjs:5:107)
     at async file:///home/claude/lashlab/agenda/test/indipendenti/adattato-independent-api.mjs:7:36

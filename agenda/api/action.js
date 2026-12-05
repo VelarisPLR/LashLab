@@ -3,6 +3,7 @@
 // La modifica passa da transact(): se un'altra operazione ha scritto nel frattempo, riparte dai dati aggiornati.
 import { load, transact, view, send, body, role, fail, setCode, setOpCode, codeInUse } from '../lib/http.js';
 import { listBackups, backupNow, restore } from '../lib/store.js';
+const STORE = { load, transact };
 import * as C from '../lib/core.js';
 import { randomBytes } from 'node:crypto';
 import * as P from '../lib/push.js';
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
     const reply = (status, payload) => ({ save: false, status, payload });
     const bad = (code, error, extra) => reply(code, { error, ...extra });
     let snap = null;
-    const done = w => ({ status: 200, view: () => view(state, req, w), after: snap && a.type !== 'reset' ? () => P.flush(state, snap, P.siteOf(req), w === 'admin' ? null : w) : null });
+    const done = w => ({ status: 200, view: () => view(state, req, w), after: () => P.deliver(P.siteOf(req), STORE) });
     if (a.type === 'setcode') { if (state.auth) return bad(409, 'Il codice è già stato impostato'); if (String(a.code || '').length < 6) return bad(400, 'Il codice deve avere almeno 6 caratteri'); setCode(state, a.code); return done('admin'); }
     const who = role(state, req); if (!who) return reply(401, { needCode: true, error: 'Serve il codice di accesso' });
     if (a.phone != null) a.phone = C.normPhone(a.phone) || String(a.phone);
@@ -82,6 +83,7 @@ export default async function handler(req, res) {
       case 'reset': { if (process.env.LASHLAB_DEMO !== '1' && process.env.BLOB_READ_WRITE_TOKEN) return bad(403, 'L’azzeramento è disponibile solo nell’ambiente dimostrativo'); const keep = { auth: state.auth, opAuth: state.opAuth, cal: state.cal, vapid: state.vapid, push: state.push, meta: state.meta }, fresh = C.seed(); Object.keys(state).forEach(k => delete state[k]); Object.assign(state, fresh, keep); break; }
       default: return bad(400, 'Azione sconosciuta');
     }
+    if (snap && a.type !== 'reset') P.enqueue(state, snap, who === 'admin' ? null : who);   // notifiche in coda nella stessa scrittura
     if (idemKey) { const idem = state.idem = state.idem || {}, t = Date.now(); idem[idemKey] = t; for (const k of Object.keys(idem)) if (t - idem[k] > 86400000) delete idem[k]; }
     return done(who);
     });

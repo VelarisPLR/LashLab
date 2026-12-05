@@ -231,3 +231,25 @@ export function migrate(state) {
   }
   return state;
 }
+
+// Integrità dello stato: controlli da superare prima di ogni scrittura. Restituisce l'elenco dei problemi (vuoto = coerente).
+export function validate(state) {
+  const bad = [], ops = new Set((state.ops || []).map(o => o.id)), svcs = new Map((state.services || []).map(s => [s.id, s]));
+  if (state.v !== VERSION) bad.push('versione dello schema');
+  for (const [ph, c] of Object.entries(state.clients || {})) { if (normPhone(ph) !== ph) bad.push('telefono non E.164: ' + ph); if (!c || !ops.has(c.op)) bad.push('cliente senza operatrice valida: ' + ph); if (!c || !String(c.name || '').trim()) bad.push('cliente senza nome: ' + ph); }
+  const ids = new Set(), byOp = {};
+  for (const a of state.appts || []) {
+    if (!a.id || ids.has(a.id)) bad.push('identificativo duplicato o mancante: ' + a.id); ids.add(a.id);
+    const o = (state.ops || []).find(x => x.id === a.op);
+    if (!o) bad.push('appuntamento senza operatrice valida: ' + a.id);
+    if (!svcs.has(a.service) || (o && !o.services.includes(a.service))) bad.push('trattamento non svolto dall’operatrice: ' + a.id);
+    if (!state.clients[a.phone]) bad.push('appuntamento senza cliente: ' + a.id);
+    if (!validDate(a.date) || !Number.isInteger(a.start) || a.start < 0 || !Number.isInteger(a.min) || a.min <= 0 || a.start + a.min > 1440) bad.push('giorno o orario non valido: ' + a.id);
+    if (!['booked', 'confirmed', 'move', 'cancelled', 'noshow'].includes(a.status)) bad.push('stato non valido: ' + a.id);
+    if (isActive(a)) (byOp[a.op + '|' + a.date] = byOp[a.op + '|' + a.date] || []).push(a);
+  }
+  for (const list of Object.values(byOp)) { list.sort((x, y) => x.start - y.start); for (let i = 1; i < list.length; i++) if (list[i].start < list[i - 1].start + list[i - 1].min) bad.push(`sovrapposizione: ${list[i - 1].id} e ${list[i].id}`); }
+  for (const b of state.blocks || []) if (!ops.has(b.op) || !validDate(b.date)) bad.push('blocco non valido: ' + b.id);
+  for (const r of state.requests || []) if (!svcs.has(r.service) || normPhone(r.phone) !== r.phone) bad.push('richiesta non valida: ' + r.id);
+  return bad;
+}

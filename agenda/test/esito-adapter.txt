@@ -1,0 +1,26 @@
+PASS | [memoria] percorso inesistente → null
+PASS | [memoria] creazione → restituisce un ETag
+PASS | [memoria] creazione di un percorso esistente → conflitto
+PASS | [memoria] lettura subito dopo la scrittura: contenuto ed ETag della scrittura
+PASS | [memoria] scrittura condizionale con ETag corrente → riesce e cambia ETag
+PASS | [memoria] lettura immediata dopo la sovrascrittura: ultima versione, non una copia vecchia
+PASS | [memoria] scrittura condizionale con ETag superato → conflitto
+PASS | [memoria] dopo il conflitto il contenuto è invariato
+PASS | [memoria] scrittura senza condizione sull’archivio → rifiutata
+PASS | [memoria] venti scritture concorrenti sulla stessa versione: una riesce, diciannove in conflitto
+PASS | [memoria] elenco per prefisso
+PASS | [memoria] eliminazione
+PASS | [blob simulato] percorso inesistente → null
+PASS | [blob simulato] creazione → restituisce un ETag
+PASS | [blob simulato] creazione di un percorso esistente → conflitto
+PASS | [blob simulato] lettura subito dopo la scrittura: contenuto ed ETag della scrittura
+PASS | [blob simulato] scrittura condizionale con ETag corrente → riesce e cambia ETag
+PASS | [blob simulato] lettura immediata dopo la sovrascrittura: ultima versione, non una copia vecchia
+PASS | [blob simulato] scrittura condizionale con ETag superato → conflitto
+PASS | [blob simulato] dopo il conflitto il contenuto è invariato
+PASS | [blob simulato] scrittura senza condizione sull’archivio → rifiutata
+PASS | [blob simulato] venti scritture concorrenti sulla stessa versione: una riesce, diciannove in conflitto
+PASS | [blob simulato] elenco per prefisso
+PASS | [blob simulato] eliminazione
+
+24 superati, 0 falliti

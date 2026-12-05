@@ -35,4 +35,15 @@ export async function flush(state, snap, site, skipOp) {
   })());
   await Promise.allSettled(jobs); return jobs.length;
 }
+// Notifica di prova verso i telefoni di un'operatrice: restituisce l'esito di ogni invio.
+export async function test(state, opId, site) {
+  const out = [];
+  for (const s of [...((state.push || {})[opId] || [])]) {
+    try { const r = await fetch(s.endpoint, { method: 'POST', signal: AbortSignal.timeout(6000), headers: { TTL: '600', Urgency: 'high', Authorization: auth(state, s.endpoint, site) } });
+      const t = r.ok ? '' : (await r.text()).slice(0, 140); if (r.status === 404 || r.status === 410) unsubscribe(state, s.endpoint);
+      if (!r.ok) console.warn('push test', r.status, t); out.push({ host: new URL(s.endpoint).hostname, status: r.status, detail: t }); }
+    catch (e) { out.push({ host: new URL(s.endpoint).hostname, status: 0, detail: String(e).slice(0, 140) }); }
+  }
+  return out;
+}
 export const siteOf = req => 'https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || req.headers.host || 'lashlab-agenda-velaris11.vercel.app');

@@ -12,7 +12,8 @@ export function blobAdapter() {
       try { f = await get(path, { access: 'private', useCache: false }); }
       catch (e) { if (isMissing(e)) return null; console.error('archivio: lettura fallita', String(e).slice(0, 200)); throw new StorageError('Archivio non raggiungibile'); }
       if (!f || !f.stream) return null;
-      const etag = f.blob && f.blob.etag; if (!etag) throw new StorageError('Archivio senza versione: lettura non utilizzabile');
+      // in lettura Vercel Blob restituisce l'ETag in forma debole (W/"…"), che ifMatch non accetta: si usa la forma forte, identica a quella restituita dalla scrittura
+      const etag = f.blob && f.blob.etag && String(f.blob.etag).replace(/^W\//, ''); if (!etag) throw new StorageError('Archivio senza versione: lettura non utilizzabile');
       try { return { raw: await new Response(f.stream).text(), etag }; } catch (e) { throw new StorageError('Archivio non raggiungibile'); }
     },
     async write(path, raw, { ifMatch, create, overwrite } = {}) {

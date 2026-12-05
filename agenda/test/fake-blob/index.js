@@ -2,7 +2,7 @@
 // (ETag, scritture condizionali ifMatch, allowOverwrite, get che restituisce null se manca). NON è la dipendenza reale.
 // Ogni lettura e scrittura è indipendente e ha un piccolo ritardo casuale, come in rete.
 import { createHash } from 'node:crypto';
-export const store = new Map();              // pathname → { body, etag, at }
+export const store = new Map();              // pathname → { body, etag, at }. In lettura l'ETag è restituito in forma debole (W/"…"), come fa il vero Vercel Blob; ifMatch accetta solo la forma forte.
 export const fault = { read: false, write: false, delay: [1, 8], lostAck: 0, forceConflicts: 0 };   // lostAck: N scritture riescono ma la risposta va persa; forceConflicts: N scritture condizionali falliscono
 export const stats = { reads: 0, writes: 0, conflicts: 0 };
 // Compatibilità con i test del revisore (setup, stored): stessa interfaccia del suo modulo simulato.
@@ -17,7 +17,7 @@ export { BlobPreconditionFailedError };
 export async function get(pathname) {
   await wait(); if (fault.read) throw new Error('503 simulated'); stats.reads++;
   const o = store.get(pathname); if (!o) return null;
-  return { statusCode: 200, stream: new Response(o.body).body, headers: new Headers(), blob: { pathname, etag: o.etag, size: o.body.length, uploadedAt: o.at } };
+  return { statusCode: 200, stream: new Response(o.body).body, headers: new Headers(), blob: { pathname, etag: 'W/' + o.etag, size: o.body.length, uploadedAt: o.at } };
 }
 export async function put(pathname, body, opt = {}) {
   await wait(); if (fault.write) throw new Error('503 simulated');

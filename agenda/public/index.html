@@ -96,6 +96,7 @@ dialog{border:1px solid var(--line);border-radius:22px;background:var(--panel);c
 dialog::backdrop{background:rgb(0 0 0/.5)}
 @media(max-width:600px){dialog{margin:auto auto 0;width:100%;max-width:none;border-radius:22px 22px 0 0;border-width:1px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
 .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.dh h2{font-size:26px}
+.res{display:grid;gap:6px;margin-top:6px;max-height:38svh;overflow-y:auto}.res button{min-height:54px;text-align:left;border:1px solid var(--line);border-radius:12px;background:transparent;padding:6px 14px;display:grid;line-height:1.25}.res button small{color:var(--soft);font-size:13px}.res button.new{border-style:dashed}
 /* avvisi */
 .rq{border:1px solid var(--warn);border-radius:14px;padding:14px;display:grid;gap:8px;margin-top:10px}
 .rq.done{border-color:var(--line);color:var(--soft)}
@@ -210,7 +211,8 @@ body.busy .pill,body.busy .sm{opacity:.6}
 </main>
 <dialog id="addDlg" aria-labelledby="addTtl"><form class="man" id="addForm" method="dialog">
   <div class="dh"><h2 id="addTtl">Nuovo appuntamento</h2><button class="rnd" type="button" id="addX" aria-label="Chiudi">×</button></div>
-  <label>Cliente<select id="addCl"></select></label>
+  <div id="addPick"><label for="addQ">Cliente</label><input class="srch" id="addQ" type="search" autocomplete="off" placeholder="Scrivi nome o telefono" aria-describedby="addQh" style="margin-top:4px"><p class="note" id="addQh" style="margin-top:4px"></p><div class="res" id="addRes"></div></div>
+  <div class="fld" id="addSel" hidden><span><span id="addSelN" style="font-weight:500;font-size:19px"></span><small id="addSelP"></small></span><button class="pill" type="button" id="addChg">Cambia</button></div>
   <div class="two" id="addNew" hidden><label>Nome<input id="addName" autocomplete="off"></label><label>Telefono<input id="addPhone" type="tel" inputmode="tel" autocomplete="off"></label></div>
   <label>Trattamento<select id="addSvc"></select></label>
   <div class="two"><label>Giorno<input id="addDate" type="date" required></label><label>Orario<select id="addTime"></select></label></div>
@@ -396,20 +398,36 @@ $('form').addEventListener('submit',e=>{e.preventDefault();sendMsg($('txt').valu
 $('who').addEventListener('change',e=>{if(e.target.value==='new'){phone='+39 347 '+String(Math.floor(100+Math.random()*900))+' '+String(Math.floor(1000+Math.random()*9000))}else phone=e.target.value;draw()});
 
 /* ---------- nuovo appuntamento ---------- */
-function openAdd(o={}){
-  const cs=$('addCl');cs.innerHTML='';{const ph0=el('option',null,'Scegli la cliente…');ph0.value='?';ph0.disabled=true;ph0.selected=true;cs.append(ph0)}Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name)).forEach(([ph,c])=>{const x=el('option',null,c.name+' · '+ph);x.value=ph;cs.append(x)});
-  const nw=el('option',null,'Nuova cliente…');nw.value='';cs.append(nw);if(o.phone)cs.value=o.phone;
-  const ss=$('addSvc');ss.innerHTML='';S.ops.find(x=>x.id===op).services.forEach(id=>{const x=el('option',null,`${svc(id).name} · ${svc(id).min} min`);x.value=id;ss.append(x)});
-  const c=S.clients[cs.value];if(c&&c.usual&&[...ss.options].some(x=>x.value===c.usual))ss.value=c.usual;
-  $('addDate').min=S.now.date;$('addDate').value=o.date||day;times($('addTime'),o.start!=null?o.start:600);$('addName').value='';$('addPhone').value='';$('addErr').textContent='';addSync();$('addDlg').showModal();
+let addPh='?';
+function addPickDraw(){
+  const q=$('addQ').value.trim(),ql=q.toLowerCase(),qd=q.replace(/\D/g,''),all=Object.entries(S.clients).filter(([,c])=>c.op===op).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  const hit=all.filter(([ph,c])=>!q||c.name.toLowerCase().split(/\s+/).some(w=>w.startsWith(ql))||c.name.toLowerCase().includes(ql)||(qd.length>=3&&ph.replace(/\D/g,'').includes(qd)))
+    .sort((a,b)=>(b[1].name.toLowerCase().startsWith(ql)?1:0)-(a[1].name.toLowerCase().startsWith(ql)?1:0));
+  const box=$('addRes');box.innerHTML='';
+  hit.slice(0,q?8:5).forEach(([ph,c])=>{const b=btn(null,null,()=>addChoose(ph));b.append(el('span',null,c.name),el('small',null,ph));box.append(b)});
+  $('addQh').textContent=!all.length?'Non hai ancora clienti: inseriscila come nuova.':q?(hit.length?(hit.length>8?'Prime 8 di '+hit.length+': continua a scrivere.':''):'Nessuna cliente con questo nome o numero.'):(all.length>5?'Scrivi le prime lettere: hai '+all.length+' clienti.':'');
+  const nb=btn('new',null,()=>addChoose('',q));nb.append(el('span',null,'+ Nuova cliente'+(q&&!qd?' “'+q+'”':'')),el('small',null,'Non è ancora nel tuo elenco'));box.append(nb);
 }
-function addSync(){const neu=$('addCl').value==='',none=$('addCl').value==='?';$('addGo').disabled=none;$('addNew').hidden=!neu;const s=svc($('addSvc').value),st=+$('addTime').value;
+function addChoose(ph,q){addPh=ph;$('addPick').hidden=true;$('addSel').hidden=false;
+  if(ph===''){$('addSelN').textContent='Nuova cliente';$('addSelP').textContent='';if(q){if(/\d{3}/.test(q))$('addPhone').value=q;else $('addName').value=q.replace(/\b\p{L}/gu,x=>x.toUpperCase())}}
+  else{const c=S.clients[ph];$('addSelN').textContent=c.name;$('addSelP').textContent=ph;if(c.usual&&[...$('addSvc').options].some(x=>x.value===c.usual))$('addSvc').value=c.usual}
+  addSync();(ph===''?($('addName').value?$('addPhone'):$('addName')):$('addSvc')).focus()}
+function openAdd(o={}){
+  const ss=$('addSvc');ss.innerHTML='';S.ops.find(x=>x.id===op).services.forEach(id=>{const x=el('option',null,`${svc(id).name} · ${svc(id).min} min`);x.value=id;ss.append(x)});
+  $('addDate').min=S.now.date;$('addDate').value=o.date||day;times($('addTime'),o.start!=null?o.start:600);$('addName').value='';$('addPhone').value='';$('addErr').textContent='';$('addQ').value='';
+  addPh='?';$('addPick').hidden=false;$('addSel').hidden=true;addPickDraw();$('addDlg').showModal();
+  if(o.phone&&S.clients[o.phone])addChoose(o.phone);else{addSync();$('addQ').focus()}
+}
+function addSync(){const neu=addPh==='',none=addPh==='?';$('addGo').disabled=none;$('addNew').hidden=!neu;const s=svc($('addSvc').value),st=+$('addTime').value;
   $('addHint').textContent=`Finisce alle ${ft(st+s.min)}. La cliente riceve subito un messaggio con giorno e orario.`;
-  $('addGo').textContent=neu||none?'Fissa e avvisa la cliente':'Fissa e avvisa '+cname($('addCl').value)}
-['addCl','addSvc','addTime'].forEach(i=>$(i).addEventListener('change',()=>{if(i==='addCl'){const c=S.clients[$('addCl').value];if(c&&c.usual&&[...$('addSvc').options].some(x=>x.value===c.usual))$('addSvc').value=c.usual}addSync()}));
+  $('addGo').textContent=neu||none?'Fissa e avvisa la cliente':'Fissa e avvisa '+cname(addPh)}
+['addSvc','addTime'].forEach(i=>$(i).addEventListener('change',addSync));
+$('addQ').addEventListener('input',addPickDraw);
+$('addQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=$('addRes').querySelector('button');if(f)f.click()}});
+$('addChg').addEventListener('click',()=>{addPh='?';$('addPick').hidden=false;$('addSel').hidden=true;addSync();$('addQ').focus();$('addQ').select()});
 $('addX').addEventListener('click',()=>$('addDlg').close());
-$('addForm').addEventListener('submit',async e=>{e.preventDefault();const ph=$('addCl').value||$('addPhone').value.trim(),nm=$('addName').value.trim();
-  if(!$('addCl').value&&(!nm||ph.replace(/\D/g,'').length<6)){$('addErr').textContent='Per una cliente nuova servono nome e telefono.';return}
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();if(addPh==='?')return;const ph=addPh||$('addPhone').value.trim(),nm=addPh?'':$('addName').value.trim();
+  if(!addPh&&(!nm||ph.replace(/\D/g,'').length<6)){$('addErr').textContent='Per una cliente nuova servono nome e telefono.';return}
   const d=$('addDate').value,st=+$('addTime').value,hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);
   $('addGo').disabled=true;
   try{const r=await fetch('/api/action',{method:'POST',headers:hd,body:JSON.stringify({type:'addappt',op,phone:ph,name:nm,service:$('addSvc').value,date:d,start:st})}),j=await r.json();

@@ -59,7 +59,7 @@ details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;f
 #nav button[aria-current=page]{background:var(--ink);color:var(--bg);font-weight:500}
 #nav .bdg{position:absolute;top:4px;left:calc(50% + 6px);min-width:20px;height:20px;border-radius:10px;background:var(--warn);color:#fff;font-size:12px;font-weight:500;display:grid;place-items:center;padding:0 5px}
 @media(max-width:900px){#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:0;border-width:1px 0 0;padding:4px 6px calc(4px + env(safe-area-inset-bottom))}}
-@media(min-width:901px){#nav{position:sticky;top:8px;z-index:5}#nav .mob{display:none}}
+@media(min-width:901px){#nav{position:sticky;top:8px;z-index:5;grid-column:1/-1}#nav .mob{display:none}}
 /* agenda */
 .dayhead{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;text-align:center}
 .dayhead h2{font-size:26px;margin:0}.dayhead small{display:block;font:500 14px Jost,sans-serif;color:var(--soft);margin-top:2px}
@@ -178,7 +178,9 @@ body.busy .pill,body.busy .sm{opacity:.6}
     <div class="box" id="codesBox" hidden><h2>Accessi delle operatrici</h2><p class="note">Scegli un codice per ciascuna (almeno 6 caratteri) e consegnalo solo a lei: con quel codice vede soltanto la propria agenda e le proprie clienti.</p><div id="codes"></div></div>
   </details>
 </div></header>
+<div id="offline" hidden style="background:#7a2414;color:#fff;padding:12px max(4vw,14px)"><b>Il sistema non è raggiungibile.</b> <span id="offTxt"></span><div id="offList" style="margin-top:8px;display:grid;gap:4px;font-variant-numeric:tabular-nums"></div></div>
 <main class="work">
+  <nav id="nav" aria-label="Schermate"></nav>
   <section id="pChat" class="adm" aria-label="Chat di prova">
     <div class="phone">
       <div class="ph-head"><label for="who">Chi sta scrivendo al numero del centro<select id="who"></select></label></div>
@@ -189,7 +191,6 @@ body.busy .pill,body.busy .sm{opacity:.6}
   </section>
   <section id="pOps"><div class="ops">
     <div class="box adm" id="opBox"><p class="note" style="margin-bottom:8px">Stai guardando come amministratore l’agenda di:</p><div class="seg" id="opsel"></div></div>
-    <nav id="nav" aria-label="Schermate"></nav>
 
     <div data-scr="ag" class="ops">
       <div class="todo" id="todo" hidden><span id="todoTxt"></span><button class="pill" type="button" id="todoGo">Vedi</button></div>
@@ -203,6 +204,9 @@ body.busy .pill,body.busy .sm{opacity:.6}
     </div>
 
     <div data-scr="av" class="ops">
+      <div class="box"><h2>Assistente automatico</h2><div id="autoBox" style="display:grid;gap:10px"></div></div>
+      <div class="box" id="holdBox" hidden><h2>Da approvare</h2><p class="note">L’assistente ha tenuto l’orario; l’appuntamento vale solo dopo la tua approvazione.</p><div id="holds"></div></div>
+      <div class="box" id="takeBox" hidden><h2>Conversazioni che segui tu</h2><p class="note">Qui l’assistente non risponde. Rispondi tu su WhatsApp; quando hai finito, restituiscila.</p><div id="takes"></div></div>
       <div class="box"><h2>Notifiche su questo telefono</h2><div id="pushBox" style="display:grid;gap:8px"></div></div>
       <div class="box"><h2>Nuove clienti da assegnare</h2><p class="note">Arrivano a tutte le operatrici: la prende chi tocca “La prendo io”.</p><div id="req"></div></div>
       <div class="box"><h2>Avvisi</h2><div id="ntc"></div></div>
@@ -242,6 +246,7 @@ const dt=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(Date.UTC(y,m-
 const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`}, cap=s=>s[0].toUpperCase()+s.slice(1);
 const DAYS=60;
 let S=null, phone=null, op='jona', day=null, code='', scr='ag';
+let recon=null;
 let pushOn=null, pushBusy=false, lastCode='', addOut=false, moveOut=null;
 const fp=n=>{n=String(n||'');const m=n.match(/^\+39(\d{3})(\d{3})(\d{3,4})$/);return m?`+39 ${m[1]} ${m[2]} ${m[3]}`:n};
 let openA=null, sub=null, openF=null, openC=null, pend=null, seenN=0, toastT=0;
@@ -250,16 +255,29 @@ const times=(sel,val)=>{sel.innerHTML='';for(let m=420;m<=1260;m+=30){const o=el
 function toast(t,err){clearTimeout(toastT);$('toastTxt').textContent=t;$('toast').className=err?'on err':'on';if(!err)toastT=setTimeout(()=>{$('toast').className=''},4500)}
 $('toastX').addEventListener('click',()=>{$('toast').className=''});
 
+/* Copia locale: i prossimi appuntamenti restano sul telefono, cifrati con il codice di accesso, per consultarli se il sistema non risponde. */
+const enc=new TextEncoder(),dec=new TextDecoder();
+async function copyKey(salt){const k=await crypto.subtle.importKey('raw',enc.encode(code||'aperto'),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:120000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const b64=u=>btoa(String.fromCharCode(...u)),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function saveCopy(){try{if(!S||!crypto.subtle)return;const me=S.role==='admin'?null:S.role,lim=add(S.now.date,21),rows=S.appts.filter(a=>(!me||a.op===me)&&a.status!=='cancelled'&&a.status!=='noshow'&&a.date>=S.now.date&&a.date<=lim).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start).map(a=>[a.date,a.start,a.min,(S.clients[a.phone]||{}).name||'',svc(a.service).name,a.op,a.phone,a.status]);
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await copyKey(salt),enc.encode(JSON.stringify({at:Date.now(),who:S.role,rows}))));
+  localStorage.setItem('ll-copy',JSON.stringify({s:b64(salt),i:b64(iv),c:b64(ct)}))}catch(e){}}
+async function showCopy(why){const o=$('offline');o.hidden=false;const L=$('offList');L.innerHTML='';
+  try{const raw=JSON.parse(localStorage.getItem('ll-copy')||'null');if(!raw)throw 0;const d=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(raw.i)},await copyKey(unb(raw.s)),unb(raw.c))));
+    $('offTxt').textContent=why+' Questa è la copia salvata su questo telefono, aggiornata a '+new Date(d.at).toLocaleString('it-IT',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'. È in sola lettura e può non essere aggiornata: per urgenze usa WhatsApp o il telefono.';
+    if(!d.rows.length)L.append(el('div',null,'Nessun appuntamento nei prossimi 21 giorni.'));let cur='';d.rows.forEach(r=>{if(r[0]!==cur){cur=r[0];const h=el('div',null,cap(long(r[0])));h.style.cssText='margin-top:8px;font-weight:500';L.append(h)}L.append(el('div',null,ft(r[1])+'–'+ft(r[1]+r[2])+'  '+r[3]+' · '+r[4]+(d.who==='admin'?' · '+r[5]:'')+' · '+fp(r[6])))})}
+  catch(e){$('offTxt').textContent=why+' Su questo telefono non c’è una copia leggibile degli appuntamenti. Usa il calendario del telefono, WhatsApp o il telefono dello studio.'}}
+async function rawAct(p){try{const hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);const r=await fetch('/api/action',{method:'POST',headers:hd,body:JSON.stringify(p)}),j=await r.json();if(!r.ok){toast('Non riuscito: '+(j.error||r.status)+'.',true);return null}return j}catch(e){toast('Connessione assente. Riprova.',true);return null}}
 async function call(path,payload,okText){
   document.body.classList.add('busy');
   try{const hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);const r=await fetch('/api/'+path,payload?{method:'POST',headers:hd,body:JSON.stringify(payload)}:{headers:hd});const j=await r.json();
     if(r.status===401){$('gate').classList.add('on');$('gateErr').textContent=code?'Codice non valido.':'';return false}
     lastCode=r.ok?'':(j.code||'');
-    if(r.status===503){toast('Il sistema non riesce a leggere i dati in questo momento. Non è stato modificato nulla: riprova tra poco.',true);return false}
+    if(r.status===503){toast('Il sistema non riesce a leggere i dati in questo momento. Non è stato modificato nulla: riprova tra poco.',true);if(!S||path==='state')showCopy('L’archivio non risponde.');return false}
     if(r.status===409&&j.code==='conflict'&&j.fresh){S=j.fresh;openA=sub=null;draw();toast(j.error,true);return false}
     if(!r.ok){if(lastCode==='outside')return false;throw new Error(j.error||('errore '+r.status))}
-    $('gate').classList.remove('on');S=j;draw();if(okText)toast(okText);return true}
-  catch(e){toast('Non riuscito: '+e.message+'.',true);return false}
+    $('gate').classList.remove('on');$('offline').hidden=true;S=j;draw();saveCopy();if(okText)toast(okText);return true}
+  catch(e){if(e instanceof TypeError||/fetch|network|JSON/i.test(String(e.message))){toast('Connessione assente o sistema non raggiungibile. Nulla è stato modificato.',true);if(path==='state'||!S)showCopy(navigator.onLine===false?'Il telefono è senza connessione.':'Il sistema non risponde.')}else toast('Non riuscito: '+e.message+'.',true);return false}
   finally{document.body.classList.remove('busy')}
 }
 const newKey=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
@@ -296,7 +314,7 @@ function draw(){
   try{seenN=+(localStorage.getItem('ll-seen-'+op)||0)}catch(e){}
   const myN=S.notices.filter(n=>n.op===op),openReq=S.requests.filter(r=>r.status==='open'&&me.services.includes(r.service));
   if(scr==='av'){seenN=myN.length;try{localStorage.setItem('ll-seen-'+op,seenN)}catch(e){}}
-  const nb=openReq.length+Math.max(0,myN.length-seenN);
+  const nb=openReq.length+Math.max(0,myN.length-seenN)+S.appts.filter(a=>a.op===op&&a.status==='hold').length;
   setBadge(isOp||S.locked?nb:0);
   const nav=$('nav');nav.innerHTML='';NAV.forEach(([k,l,p])=>{if(k==='ch'&&isOp)return;const b=btn(k==='ch'?'mob':'',null,()=>go(k));b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;b.append(el('span',null,l));if(k===scr)b.setAttribute('aria-current','page');if(k==='av'&&nb){const g=el('span','bdg',String(nb));g.setAttribute('aria-label',nb+' da vedere');b.append(g)}nav.append(b)});
   document.querySelectorAll('[data-scr]').forEach(b=>{b.hidden=b.dataset.scr!==scr});
@@ -327,7 +345,7 @@ function draw(){
   items.forEach(it=>{
     if(it.k==='a'){const a=it.a,c=S.clients[a.phone],open=openA===a.id,w=el('div','ap'+(a.status==='confirmed'?' ok':a.status==='move'?' mv':'')),h=btn(null,null,()=>{openA=open?null:a.id;sub=null;draw()});
       h.setAttribute('aria-expanded',open);const tm=el('time',null,ft(a.start));tm.append(el('small',null,'fino alle '+ft(a.start+a.min)));const mid=el('div');mid.append(el('div','nm',c?c.name:a.phone),el('div','sv',svc(a.service).name));
-      const ch=el('div','chips');ch.append(el('span','chip '+(a.status==='confirmed'?'ok':'wait'),a.status==='confirmed'?'✓ Confermato':a.status==='move'?'In attesa della cliente':'Da confermare'));if(c&&!c.storica)ch.append(el('span','chip nu','Nuova'));if(c&&c.noShow>0)ch.append(el('span','chip wait',c.noShow===1?'1 mancata presenza':c.noShow+' mancate presenze'));mid.append(ch);
+      const ch=el('div','chips');ch.append(el('span','chip '+(a.status==='confirmed'?'ok':'wait'),a.status==='confirmed'?'✓ Confermato':a.status==='move'?'In attesa della cliente':a.status==='hold'?'Da approvare':'Da confermare'));if(c&&!c.storica)ch.append(el('span','chip nu','Nuova'));if(c&&c.noShow>0)ch.append(el('span','chip wait',c.noShow===1?'1 mancata presenza':c.noShow+' mancate presenze'));mid.append(ch);
       h.append(tm,mid,el('span','chev','⌄'));w.append(h);
       if(open){const p=el('div','pan'),nm=c?c.name:'la cliente';
         if(sub==='move'){const f=el('form','man'),two=el('div','two'),l1=el('label',null,'Nuovo giorno'),d=el('input'),l2=el('label',null,'Nuovo orario'),t=el('select'),goB=el('button','pill gold','Sposta e avvisa '+nm);
@@ -368,6 +386,24 @@ function draw(){
     else if(Notification.permission==='denied')pb.append(el('p',null,'Le notifiche sono bloccate nelle impostazioni del telefono per questa app. Riattivale da Impostazioni → Notifiche → LashLab.'));
     else if(pushOn){pb.append(el('p',null,'✓ Attive. Ricevi un avviso quando arriva una nuova cliente da assegnare o quando una cliente annulla, sposta o chiede di te.'),btn('pill','Disattiva su questo telefono',pushStop))}
     else{pb.append(el('p','note','Ricevi un avviso quando arriva una nuova cliente da assegnare o quando una cliente annulla, sposta o chiede di te. L’avviso non contiene dati delle clienti: i dettagli si leggono qui.'),btn('pill gold',pushBusy?'Attivazione…':'Attiva le notifiche',pushStart))}}
+  /* ---------- assistente: livello, riattivazione, approvazioni, conversazioni ---------- */
+  {const ab=$('autoBox');ab.innerHTML='';const md=(S.modes||{})[op]||'auto',studioM=((S.auto||{}).studio||{}).mode||'auto',lab={auto:'Automatico',approve:'Con la mia approvazione',manual:'Gestisco io'};
+    const desc={auto:S.ai==='ok'||S.ai==='ready'?'L’assistente risponde e prenota da solo.':'L’assistente risponde e prenota da solo, con le sole regole: l’AI non è disponibile.',approve:'L’assistente propone gli orari; l’appuntamento vale solo dopo la tua approvazione.',manual:'L’assistente non risponde alle tue clienti: i messaggi arrivano a te e gestisci tu dal pannello. Nessun promemoria automatico.'};
+    ab.append(el('p',null,desc[md]));
+    if(studioM!=='auto')ab.append(el('p','note','Impostato per tutto lo studio da chi amministra: '+lab[studioM]+'.'));
+    const sg=el('div','seg');sg.style.flexWrap='wrap';['auto','approve','manual'].forEach(m=>{const b=btn(null,lab[m],async()=>{if(m===md)return;if(m==='auto'){const r=await rawAct({type:'resume',op});if(r){recon=r.reconcile[op];draw()}}else act({type:'mode',op,mode:m},m==='manual'?'Assistente sospeso: da ora i messaggi arrivano a te.':'Da ora l’assistente attende la tua approvazione.')});b.setAttribute('aria-pressed',m===md);sg.append(b)});ab.append(sg);
+    if(recon&&md!=='auto'){const c=el('div','cnf');c.append(el('b',null,'Prima di riattivare, controlla che l’agenda sia allineata'),el('span',null,`Hai ${recon.upcoming} appuntamenti in agenda. Se in questo periodo ne hai presi, spostati o annullati per conto tuo, inseriscili adesso.`));
+      recon.issues.forEach(x=>c.append(el('span',null,'• '+x.text)));
+      if(recon.backlog.length)c.append(el('span',null,'• Messaggi arrivati durante la sospensione: '+recon.backlog.map(x=>x.name+(x.msgs?' ('+x.msgs+')':'')).join(', ')+'. Non vengono elaborati dall’assistente: restano a te.'));
+      if(recon.requests)c.append(el('span',null,'• Nuove clienti da assegnare: '+recon.requests+'.'));
+      const g=el('div');g.style.cssText='display:flex;gap:8px;flex-wrap:wrap';const blockd=recon.issues.some(x=>x.kind==='blocked'||x.kind==='hold');
+      const go=btn('pill gold','L’agenda è allineata: riattiva',async()=>{if(await act({type:'resume',op,confirm:true},'Assistente riattivato.')){recon=null;draw()}});go.disabled=blockd;g.append(go,btn('pill','Non ora',()=>{recon=null;draw()}));
+      if(blockd)c.append(el('span','note','Sistema prima gli appuntamenti indicati sopra.'));c.append(g);ab.append(c)}
+    ab.append(el('p','note','Se il sistema non funziona puoi sempre lavorare come prima: WhatsApp, telefono dello studio '+(S.studioPhone||'')+' e l’agenda sul calendario del telefono.'));
+    const hs=S.appts.filter(a=>a.op===op&&a.status==='hold').sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);$('holdBox').hidden=!hs.length;const hb=$('holds');hb.innerHTML='';
+    hs.forEach(a=>{const r=el('div','rq'),g=el('div');g.style.cssText='display:flex;gap:8px;flex-wrap:wrap';r.append(el('b',null,cname(a.phone)+' · '+svc(a.service).name),el('div','note',cap(long(a.date))+' alle '+ft(a.start)+', fino alle '+ft(a.start+a.min)));g.append(btn('pill gold','Approva',()=>act({type:'approve',appt:a.id,ver:a.ver},'Approvato: '+cname(a.phone)+' è stata avvisata.')),btn('pill','Non posso',()=>act({type:'reject',appt:a.id,ver:a.ver},'Orario liberato: '+cname(a.phone)+' aspetta un tuo messaggio.')));r.append(g);hb.append(r)});
+    const tk=Object.entries(S.takeover||{}).filter(([ph])=>(S.clients[ph]||{}).op===op||!S.clients[ph]);$('takeBox').hidden=!tk.length;const tb=$('takes');tb.innerHTML='';
+    tk.forEach(([ph,t])=>{const r=el('div','rq done');r.append(el('b',null,cname(ph)),el('div','note',fp(ph)+' · '+({client:'ha chiesto di parlare con te',operator:'l’hai presa in carico tu',system:t.reason}[t.by]||t.reason)+(t.msgs?' · '+t.msgs+' messaggi senza risposta automatica':'')),btn('pill','Restituisci all’assistente',()=>act({type:'release',phone:ph},'Da ora risponde di nuovo l’assistente.')));tb.append(r)})}
   /* ---------- clienti ---------- */
   const q=$('q').value.trim().toLowerCase(),qd=q.replace(/\D/g,''),cb=$('clients');cb.innerHTML='';
   const found=mine.filter(([ph,c])=>!q||c.name.toLowerCase().includes(q)||(qd&&ph.replace(/\D/g,'').includes(qd)));
@@ -386,7 +422,7 @@ function draw(){
       const band=(c.am+c.pm<2||c.am===c.pm)?'ancora da capire':c.am>c.pm?'mattina':'pomeriggio';
       k.append(f1,stepper('Flessibilità ai cambi','1 = poco, 5 = molto',c.flex,'flex',1,5),stepper('Mancate presenze','Da 1 in su riceve due promemoria',c.noShow,'noShow',0,99),
         el('p','note','Fascia preferita: '+band+' · Trattamento abituale: '+(c.usual?svc(c.usual).name:'ancora da capire')+'. Li impara il sistema dalle prenotazioni.'),
-        btn('pill gold','Fissa un appuntamento',()=>openAdd({phone:ph})));
+        btn('pill gold','Fissa un appuntamento',()=>openAdd({phone:ph})),(S.takeover||{})[ph]?btn('pill','Restituisci la conversazione all’assistente',()=>act({type:'release',phone:ph},'Da ora risponde di nuovo l’assistente.')):btn('pill','Rispondo io a questa cliente',()=>act({type:'takeover',phone:ph},'L’assistente non risponderà più a '+c.name+' finché non la restituisci.')));
       row.append(k)}
     cb.append(row)});
   /* ---------- calendario in abbonamento ---------- */

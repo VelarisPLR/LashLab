@@ -69,7 +69,9 @@ s = fresh(); await talk(s, P.silvia, ['che tempo fa oggi?', 'sai la ricetta dell
   await talk(s, P.silvia, ['raccontami una barzelletta', 'ma sei un robot?', 'uffa'], false);
   ok(s.notices.length === n0 && s.chats[P.silvia].filter(x => x.who === 'bot').length === m0, 'dopo il passaggio all’operatrice: nessun altro avviso e nessuna risposta');
   await talk(s, P.silvia, ['vorrei spostare il mio appuntamento'], false);
-  ok(s.chats[P.silvia].filter(x => x.who === 'bot').length === m0 + 1 && !s.muted[P.silvia], 'se torna a parlare di appuntamenti il chatbot riprende'); }
+  ok(s.chats[P.silvia].filter(x => x.who === 'bot').length === m0 && s.takeover[P.silvia].msgs >= 1, 'finché la conversazione è in mano all’operatrice l’assistente non interviene, nemmeno sugli appuntamenti');
+  C.release(s, P.silvia); await talk(s, P.silvia, ['vorrei spostare il mio appuntamento'], false);
+  ok(s.chats[P.silvia].filter(x => x.who === 'bot').length === m0 + 1 && !s.takeover[P.silvia], 'quando l’operatrice la restituisce, l’assistente riprende'); }
 
 console.log('\n7c) Interventi a mano dell’operatrice, con messaggio alla cliente');
 s = fresh();
@@ -81,6 +83,31 @@ s = fresh();
   ok(/seguita da Erodita/.test(C.manualBook(s, { opId: 'jona', phone: P.silvia, service: 're-oto', date: '2026-12-09', start: 600 }).error || ''), 'non si prenota a mano la cliente di un’altra operatrice');
   const a0 = C.nextAppt(s, P.silvia); r = C.manualMove(s, a0.id, '2026-12-10', 930); ok(/c’è già Paola/.test(r.error || ''), 'spostamento sopra un altro appuntamento: rifiutato');
   r = C.manualMove(s, a0.id, '2026-12-09', 690); if (r.error) console.log(r); B.opMoved(s, r.appt, r.old); ok(a0.date === '2026-12-09' && a0.start === 690 && /ha spostato il tuo appuntamento.*da martedì 8 dicembre alle 10:00 a mercoledì 9 dicembre alle 11:30/.test(last(s, P.silvia)), 'spostamento a mano: fatto e comunicato con vecchio e nuovo orario'); }
+
+console.log('\n7d) Livelli operativi e gestione umana (Rev.02C)');
+s = fresh(); C.setMode(s, 'jona', 'manual', 'jona', 'preferisco gestire io');
+{ const n0 = s.notices.length, a0 = s.appts.length; await talk(s, P.chiara, ['vorrei prenotare un refill volume giovedì pomeriggio'], false);
+  ok(/seguiti direttamente da Jona/.test(last(s, P.chiara)) && /351 758 1911/.test(last(s, P.chiara)) && s.notices.length === n0 + 1 && s.appts.length === a0, 'assistente sospeso per Jona: la cliente è informata, Jona avvisata con il testo, nessuna prenotazione automatica');
+  const m0 = s.chats[P.chiara].filter(x => x.who === 'bot').length; await talk(s, P.chiara, ['ci sei?', 'giovedì alle 15'], false);
+  ok(s.chats[P.chiara].filter(x => x.who === 'bot').length === m0 && s.appts.length === a0, 'messaggi successivi: nessuna risposta automatica, nessuna interferenza');
+  await talk(s, P.silvia, ['Quanto costa?'], false); ok(/Listino/.test(last(s, P.silvia)), 'la sospensione di Jona non tocca le clienti di Erodita');
+  const ap = C.nextAppt(s, P.chiara); C.setClock(s, C.addDays(ap.date, -1), 600); ok(C.remindersDue(s).every(x => x.op !== 'jona') && B.sendReminder(s, ap) === false, 'nessun promemoria automatico per l’operatrice in gestione manuale');
+  const rec = C.reconcile(s, 'jona'); ok(rec.upcoming >= 2 && rec.backlog.length === 1 && rec.backlog[0].msgs === 2, 'riconciliazione: elenca gli appuntamenti e i messaggi arrivati durante la sospensione', rec.backlog);
+  C.setMode(s, 'jona', 'auto', 'jona', 'agenda verificata'); await talk(s, P.chiara, ['giovedì alle 15'], false);
+  ok(s.chats[P.chiara].filter(x => x.who === 'bot').length === m0, 'riattivato l’assistente, i messaggi arretrati non vengono elaborati: la conversazione resta all’operatrice finché non la restituisce'); }
+s = fresh(); C.setMode(s, 'studio', 'manual', 'admin', 'guasto');
+await talk(s, P.nuova, ['Buongiorno, vorrei fare le extension'], false);
+ok(/seguiti direttamente dalle operatrici/.test(last(s, P.nuova)) && s.requests.length === 0 && s.notices.length === 2, 'sospensione per tutto lo studio: anche un numero nuovo viene passato alle operatrici, senza creare richieste automatiche');
+s = fresh(); C.setMode(s, 'jona', 'approve', 'jona', '');
+{ await talk(s, P.chiara, ['vorrei un refill volume giovedì alle 15'], false); const h = s.appts.find(x => x.phone === P.chiara && x.status === 'hold');
+  ok(!!h && /confermato solo quando te lo scrive lei/.test(last(s, P.chiara)) && !/Prenotato/.test(last(s, P.chiara)), 'con approvazione: orario tenuto, ma alla cliente non si dice che è confermato');
+  ok(C.freeStarts(s, 'jona', h.date, 60).indexOf(h.start) < 0, 'l’orario in attesa non viene proposto ad altre');
+  B.opApprove(s, h); ok(h.status === 'booked' && /Confermato da Jona/.test(last(s, P.chiara)), 'approvazione dell’operatrice: appuntamento attivo e cliente informata');
+  await talk(s, P.anna, ['vorrei un refill one to one venerdì alle 10'], false); const h2 = s.appts.find(x => x.phone === P.anna && x.status === 'hold'); B.opReject(s, h2);
+  ok(h2.status === 'cancelled' && /non può confermare/.test(last(s, P.anna)) && !!s.takeover[P.anna], 'rifiuto: orario liberato, cliente informata, conversazione all’operatrice'); }
+s = fresh(); await talk(s, P.chiara, ['vorrei parlare con una persona'], false);
+{ const m0 = s.chats[P.chiara].filter(x => x.who === 'bot').length; ok(s.takeover[P.chiara].by === 'client' && /non interviene più/.test(last(s, P.chiara)), 'la cliente chiede una persona: conversazione passata, cliente informata');
+  await talk(s, P.chiara, ['vorrei prenotare un refill'], false); ok(s.chats[P.chiara].filter(x => x.who === 'bot').length === m0, 'dopo il passaggio l’assistente tace'); }
 
 console.log('\n8a) Orario preciso: libero si prenota subito, occupato lo dice');
 s = fresh(); await talk(s, P.anna, ['vorrei un refill one to one martedì alle 10']);

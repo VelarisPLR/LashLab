@@ -14,9 +14,9 @@ export function ics(state, opId) {
   for (const a of state.appts) {
     if (a.op !== opId || a.status === 'cancelled' || a.status === 'noshow' || a.date < from) continue;
     const c = state.clients[a.phone], end = a.start + a.min, endDate = end >= 1440 ? addDays(a.date, 1) : a.date;
-    const st = a.status === 'confirmed' ? 'Confermato' : a.status === 'move' ? 'Da spostare: in attesa della cliente' : 'Da confermare';
+    const st = a.status === 'confirmed' ? 'Confermato' : a.status === 'move' ? 'Da spostare: in attesa della cliente' : a.status === 'hold' ? 'In attesa della tua approvazione' : 'Da confermare';
     L.push('BEGIN:VEVENT', `UID:${a.id}@lashlab-agenda`, `DTSTAMP:${stamp}`, `DTSTART;TZID=Europe/Rome:${local(a.date, a.start)}`, `DTEND;TZID=Europe/Rome:${local(endDate, end % 1440)}`,
-      `SUMMARY:${esc(`${a.status === 'move' ? '(da spostare) ' : ''}${c ? c.name : 'Cliente'} · ${svc(state, a.service).name}`)}`, `DESCRIPTION:${esc(`${st}. Per modifiche usa il pannello LashLab.`)}`,
+      `SUMMARY:${esc(`${a.status === 'move' ? '(da spostare) ' : a.status === 'hold' ? '(da approvare) ' : ''}${c ? c.name : 'Cliente'} · ${svc(state, a.service).name}`)}`, `DESCRIPTION:${esc(`${st}. Per modifiche usa il pannello LashLab.`)}`,
       `STATUS:${a.status === 'confirmed' ? 'CONFIRMED' : 'TENTATIVE'}`, 'TRANSP:OPAQUE', 'END:VEVENT');
   }
   L.push('END:VCALENDAR');

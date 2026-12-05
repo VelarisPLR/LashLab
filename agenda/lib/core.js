@@ -39,6 +39,45 @@ export const op = (state, id) => state.ops.find(o => o.id === id);
 export const svc = (state, id) => state.services.find(s => s.id === id);
 export const opsFor = (state, serviceId) => state.ops.filter(o => o.services.includes(serviceId));
 // Versione di un appuntamento: cambia quando cambiano giorno, orario o stato. Serve a rilevare i conflitti tra dispositivi.
+// ---------- Livelli operativi e passaggio alla gestione umana ----------
+// L'operatrice è l'autorità finale: l'assistente opera su delega e si può sospendere per conversazione, per operatrice o per tutto lo studio.
+//   auto    = L0/L1: l'assistente prenota da solo (L0 con AI, L1 solo regole se l'AI non risponde)
+//   approve = L2: l'assistente propone, l'operatrice approva
+//   manual  = L3: l'assistente non risponde; l'operatrice gestisce dal pannello
+// L4 (gestionale non raggiungibile) è coperto dalla copia locale sul telefono e dal calendario in abbonamento.
+export const STUDIO_PHONE = '351 758 1911';
+const RANK = { auto: 0, approve: 1, manual: 2 };
+export function modeOf(state, opId) { const a = state.auto || {}, s = (a.studio || {}).mode || 'auto', o = ((a.ops || {})[opId] || {}).mode || 'auto'; return RANK[s] >= RANK[o] ? s : o; }
+export function setMode(state, scope, mode, by, reason) {
+  if (!(mode in RANK) || (scope !== 'studio' && !op(state, scope))) return null;
+  const a = state.auto = state.auto || {}; a.ops = a.ops || {};
+  const prev = scope === 'studio' ? (a.studio || {}).mode || 'auto' : (a.ops[scope] || {}).mode || 'auto';
+  const rec = { mode, by, reason: String(reason || '').slice(0, 120), at: Date.now() };
+  if (prev !== 'auto' && mode === 'auto') rec.resumedAt = Date.now(); else if (mode !== 'auto' && prev === 'auto') rec.pausedAt = Date.now(); else rec.pausedAt = ((scope === 'studio' ? a.studio : a.ops[scope]) || {}).pausedAt;
+  if (scope === 'studio') a.studio = rec; else a.ops[scope] = rec;
+  return rec;
+}
+// Conversazione presa in carico da una persona: l'assistente non risponde finché non viene restituita (o, se l'ha sospesa il sistema, fino alla scadenza).
+export function takeover(state, phone, by, reason, hours) {
+  const t = state.takeover = state.takeover || {}; if (t[phone]) { t[phone].msgs = (t[phone].msgs || 0) + 1; return t[phone]; }
+  return (t[phone] = { by, reason: String(reason || '').slice(0, 160), at: Date.now(), until: hours ? Date.now() + hours * 3600000 : null, msgs: 0 });
+}
+export function isTaken(state, phone) { const x = (state.takeover || {})[phone]; if (!x) return false; if (x.until && Date.now() > x.until) { delete state.takeover[phone]; return false; } return true; }
+export function release(state, phone) { if (!(state.takeover || {})[phone]) return false; delete state.takeover[phone]; return true; }
+// Riconciliazione prima di riattivare l'automazione: cosa l'operatrice deve controllare.
+export function reconcile(state, opId) {
+  const n = now(state), mine = activeAppts(state).filter(a => a.op === opId && a.date >= n.date).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start), issues = [];
+  for (const a of mine) {
+    const nm = (state.clients[a.phone] || {}).name || a.phone, when = fmtWhen(a.date, a.start);
+    if (a.status === 'hold') issues.push({ appt: a.id, kind: 'hold', text: `${nm}, ${when}: in attesa della tua approvazione` });
+    else if (a.status === 'move') issues.push({ appt: a.id, kind: 'move', text: `${nm}, ${when}: da spostare, la cliente non ha ancora scelto` });
+    if (state.blocks.some(b => b.op === opId && b.date === a.date && overlaps(a.start, a.start + a.min, b.start, b.start + b.min))) issues.push({ appt: a.id, kind: 'blocked', text: `${nm}, ${when}: cade su un orario che hai bloccato` });
+    else if (a.status !== 'move' && !availOf(state, opId, a.date).some(([f, t]) => a.start >= f && a.start + a.min <= t)) issues.push({ appt: a.id, kind: 'outside', text: `${nm}, ${when}: fuori dal tuo orario di servizio` });
+  }
+  const backlog = Object.entries(state.takeover || {}).filter(([ph]) => (state.clients[ph] || {}).op === opId).map(([ph, t]) => ({ phone: ph, name: (state.clients[ph] || {}).name || ph, msgs: t.msgs || 0, reason: t.reason, at: t.at }));
+  const requests = (state.requests || []).filter(r => r.status === 'open' && op(state, opId).services.includes(r.service)).length;
+  return { upcoming: mine.length, next: mine.slice(0, 40).map(a => ({ id: a.id, name: (state.clients[a.phone] || {}).name || a.phone, date: a.date, start: a.start, status: a.status })), issues, backlog, requests };
+}
 export const apptVer = a => `${a.date}.${a.start}.${a.status}`;
 export const isActive = a => !!a && a.status !== 'cancelled' && a.status !== 'noshow';
 export const activeAppts = state => state.appts.filter(a => a.status !== 'cancelled' && a.status !== 'noshow');
@@ -178,9 +217,9 @@ export function takeRequest(state, reqId, opId) {
   if (!state.clients[r.phone]) state.clients[r.phone] = newClient(r.name, opId); else if (state.clients[r.phone].op !== opId) r.guest = true;   // resta cliente della sua operatrice: ospite per questo trattamento
   return r;
 }
-export function remindersDue(state) { const t = addDays(now(state).date, 1); return activeAppts(state).filter(a => a.date === t && !a.reminded && a.status !== 'move'); }
+export function remindersDue(state) { const t = addDays(now(state).date, 1); return activeAppts(state).filter(a => a.date === t && !a.reminded && a.status !== 'move' && a.status !== 'hold' && modeOf(state, a.op) !== 'manual'); }
 // secondo promemoria, il giorno stesso, solo per chi ha già saltato un appuntamento
-export function secondReminders(state) { const n = now(state); return activeAppts(state).filter(a => a.date === n.date && a.start > n.min && !a.reminded2 && a.status !== 'move' && (state.clients[a.phone] || {}).noShow > 0); }
+export function secondReminders(state) { const n = now(state); return activeAppts(state).filter(a => a.date === n.date && a.start > n.min && !a.reminded2 && a.status !== 'move' && a.status !== 'hold' && modeOf(state, a.op) !== 'manual' && (state.clients[a.phone] || {}).noShow > 0); }
 
 // --- dati iniziali ---
 export function seed(clockDate, demo = true) {
@@ -245,7 +284,7 @@ export function validate(state) {
     if (!svcs.has(a.service) || (o && !o.services.includes(a.service))) bad.push('trattamento non svolto dall’operatrice: ' + a.id);
     if (!state.clients[a.phone]) bad.push('appuntamento senza cliente: ' + a.id);
     if (!validDate(a.date) || !Number.isInteger(a.start) || a.start < 0 || !Number.isInteger(a.min) || a.min <= 0 || a.start + a.min > 1440) bad.push('giorno o orario non valido: ' + a.id);
-    if (!['booked', 'confirmed', 'move', 'cancelled', 'noshow'].includes(a.status)) bad.push('stato non valido: ' + a.id);
+    if (!['booked', 'confirmed', 'move', 'hold', 'cancelled', 'noshow'].includes(a.status)) bad.push('stato non valido: ' + a.id);
     if (isActive(a)) (byOp[a.op + '|' + a.date] = byOp[a.op + '|' + a.date] || []).push(a);
   }
   for (const list of Object.values(byOp)) { list.sort((x, y) => x.start - y.start); for (let i = 1; i < list.length; i++) if (list[i].start < list[i - 1].start + list[i - 1].min) bad.push(`sovrapposizione: ${list[i - 1].id} e ${list[i].id}`); }

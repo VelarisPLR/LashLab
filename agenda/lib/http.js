@@ -1,6 +1,6 @@
 // Parti comuni alle funzioni: lettura del corpo, stato, token per il servizio AI.
 import { load, save, transact, storage, StorageError } from './store.js';
-import { now, fmtDate, fmtTime, isActive, apptVer } from './core.js';
+import { now, fmtDate, fmtTime, isActive, apptVer, modeOf } from './core.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // Codice di accesso: lo sceglie chi apre il sistema per primo; qui si conserva solo la sua impronta.
@@ -36,11 +36,12 @@ export function view(state, req, who = 'admin') {
     // cliente di un'altra operatrice con un appuntamento in questa agenda: solo il nome, non la scheda
     for (const a of state.appts) if (a.op === who && isActive(a) && state.clients[a.phone] && !clients[a.phone]) clients[a.phone] = { name: state.clients[a.phone].name, op: state.clients[a.phone].op, guest: true };
     state = { ...state, clients, appts: state.appts.filter(a => a.op === who), blocks: state.blocks.filter(b => b.op === who), notices: state.notices.filter(x => x.op === who),
-      avail: { [who]: state.avail[who] || {} }, chats: {}, muted: undefined, push: undefined, cal: { [who]: (state.cal || {})[who] }, requests: state.requests.filter(r => r.status === 'open' || r.op === who) };
+      avail: { [who]: state.avail[who] || {} }, chats: {}, muted: undefined, push: undefined, takeover: Object.fromEntries(Object.entries(state.takeover || {}).filter(([ph]) => (state.clients[ph] || {}).op === who)), cal: { [who]: (state.cal || {})[who] }, requests: state.requests.filter(r => r.status === 'open' || r.op === who) };
   }
   state = { ...state, appts: state.appts.map(a => ({ ...a, ver: apptVer(a) })) };
   const sys = who === 'admin' ? { backupAt: (state.meta || {}).backupAt || null, backupError: (state.meta || {}).backupError || null, lastBackup: (state.meta || {}).lastBackup || null, outboxPending: (state.outbox || []).length, pushLost: (state.meta || {}).pushLost || 0 } : undefined;
-  return { ...state, idem: undefined, meta: undefined, outbox: undefined, sys, convo: undefined, auth: undefined, opAuth: undefined, aiStatus: undefined, vapid: undefined, pushKey: state.vapid ? state.vapid.pub : null, push: undefined, pushCount: Object.fromEntries(Object.entries(state.push || {}).filter(([k]) => who === 'admin' || k === who).map(([k, v]) => [k, v.length])), locked: !!state.auth, role: who, opCodes: who === 'admin' ? Object.fromEntries(state.ops.map(o => [o.id, !!(state.opAuth || {})[o.id]])) : undefined, now: { ...n, label: `${fmtDate(n.date)}, ${fmtTime(n.min)}`, simulated: !!state.clock }, storage: storage(), ai: !aiAuth(req) ? 'off' : (state.aiStatus ? state.aiStatus.s : 'ready') };
+  const modes = Object.fromEntries(state.ops.map(o => [o.id, modeOf(state, o.id)]));
+  return { ...state, modes, studioPhone: '351 758 1911', idem: undefined, meta: undefined, outbox: undefined, sys, convo: undefined, auth: undefined, opAuth: undefined, aiStatus: undefined, vapid: undefined, pushKey: state.vapid ? state.vapid.pub : null, push: undefined, pushCount: Object.fromEntries(Object.entries(state.push || {}).filter(([k]) => who === 'admin' || k === who).map(([k, v]) => [k, v.length])), locked: !!state.auth, role: who, opCodes: who === 'admin' ? Object.fromEntries(state.ops.map(o => [o.id, !!(state.opAuth || {})[o.id]])) : undefined, now: { ...n, label: `${fmtDate(n.date)}, ${fmtTime(n.min)}`, simulated: !!state.clock }, storage: storage(), ai: !aiAuth(req) ? 'off' : (state.aiStatus ? state.aiStatus.s : 'ready') };
 }
 export function send(res, code, obj) { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); }
 // Errore dell'archivio: risposta 503 senza dati; ogni altro errore imprevisto: 500.

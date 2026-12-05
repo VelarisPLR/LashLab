@@ -110,7 +110,8 @@
 
 7b) Fuori tema insistito: un solo avviso, poi silenzio, poi ripresa
   ✓ dopo il passaggio all’operatrice: nessun altro avviso e nessuna risposta
-  ✓ se torna a parlare di appuntamenti il chatbot riprende
+  ✓ finché la conversazione è in mano all’operatrice l’assistente non interviene, nemmeno sugli appuntamenti
+  ✓ quando l’operatrice la restituisce, l’assistente riprende
 
 7c) Interventi a mano dell’operatrice, con messaggio alla cliente
   ✓ aggiunta sopra un altro appuntamento: rifiutata con il nome di chi occupa l’orario
@@ -121,6 +122,21 @@
   ✓ non si prenota a mano la cliente di un’altra operatrice
   ✓ spostamento sopra un altro appuntamento: rifiutato
   ✓ spostamento a mano: fatto e comunicato con vecchio e nuovo orario
+
+7d) Livelli operativi e gestione umana (Rev.02C)
+  ✓ assistente sospeso per Jona: la cliente è informata, Jona avvisata con il testo, nessuna prenotazione automatica
+  ✓ messaggi successivi: nessuna risposta automatica, nessuna interferenza
+  ✓ la sospensione di Jona non tocca le clienti di Erodita
+  ✓ nessun promemoria automatico per l’operatrice in gestione manuale
+  ✓ riconciliazione: elenca gli appuntamenti e i messaggi arrivati durante la sospensione
+  ✓ riattivato l’assistente, i messaggi arretrati non vengono elaborati: la conversazione resta all’operatrice finché non la restituisce
+  ✓ sospensione per tutto lo studio: anche un numero nuovo viene passato alle operatrici, senza creare richieste automatiche
+  ✓ con approvazione: orario tenuto, ma alla cliente non si dice che è confermato
+  ✓ l’orario in attesa non viene proposto ad altre
+  ✓ approvazione dell’operatrice: appuntamento attivo e cliente informata
+  ✓ rifiuto: orario liberato, cliente informata, conversazione all’operatrice
+  ✓ la cliente chiede una persona: conversazione passata, cliente informata
+  ✓ dopo il passaggio l’assistente tace
 
 8a) Orario preciso: libero si prenota subito, occupato lo dice
    cliente: vorrei un refill one to one martedì alle 10

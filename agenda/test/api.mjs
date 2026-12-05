@@ -85,6 +85,23 @@ s = await st(); const ea = s.appts.find(a => a.op === 'erodita' && a.status !== 
 r = await act({ type: 'moveappt', appt: ea.id, date: ea.date, start: ea.start + 60 }, A); ok(r.statusCode === 200, 'amministratore sposta un appuntamento di Erodita → 200', [r.statusCode, r.json.error]);
 r = await act({ type: 'client', phone: silvia, patch: { flex: 5 } }, A); s = await st(); ok(r.statusCode === 200 && s.clients[silvia].flex === 5, 'amministratore corregge una scheda → 200', r.statusCode);
 
+console.log('\n== Livelli operativi e gestione umana ==');
+r = await act({ type: 'mode', scope: 'studio', mode: 'manual' }); ok(r.statusCode === 403, 'un’operatrice sospende tutto lo studio → 403', r.statusCode);
+r = await act({ type: 'mode', mode: 'pausa' }); ok(r.statusCode === 400, 'livello non valido → 400', r.statusCode);
+r = await act({ type: 'mode', mode: 'manual', reason: 'prova' }); s = await st(J); ok(r.statusCode === 200 && s.modes.jona === 'manual', 'Jona sospende il proprio assistente → 200', [r.statusCode, s.modes]);
+s = await st(E); ok(s.modes.erodita === 'auto', 'Erodita resta in automatico', s.modes);
+r = await act({ type: 'mode', mode: 'auto' }); ok(r.statusCode === 409 && r.json.code === 'reconcile', 'riattivazione diretta senza controllo → 409', [r.statusCode, r.json.code]);
+r = await act({ type: 'resume' }); ok(r.statusCode === 200 && r.json.reconcile && Array.isArray(r.json.reconcile.jona.next), 'richiesta di riattivazione: restituisce l’elenco da controllare, senza riattivare', r.statusCode);
+s = await st(J); ok(s.modes.jona === 'manual', 'dopo la sola richiesta l’assistente è ancora sospeso', s.modes.jona);
+r = await act({ type: 'resume', confirm: true }, E); s = await st(J); ok(s.modes.jona === 'manual', 'Erodita non può riattivare l’assistente di Jona', s.modes.jona);
+r = await act({ type: 'resume', confirm: true }); s = await st(J); ok(r.statusCode === 200 && s.modes.jona === 'auto', 'conferma dell’allineamento da parte di Jona → assistente riattivato', [r.statusCode, s.modes.jona]);
+r = await act({ type: 'takeover', phone: silvia }); ok(r.statusCode === 403, 'Jona prende la conversazione di una cliente di Erodita → 403', r.statusCode);
+r = await act({ type: 'takeover', phone: chiara }); s = await st(J); ok(r.statusCode === 200 && !!s.takeover[chiara], 'Jona prende in carico la conversazione di una sua cliente → 200', r.statusCode);
+r = await act({ type: 'release', phone: chiara }); r = await act({ type: 'release', phone: chiara }); ok(r.statusCode === 409, 'restituire due volte la stessa conversazione → 409', r.statusCode);
+s = await st(J); r = await act({ type: 'approve', appt: s.appts.find(x => x.status !== 'hold').id }); ok(r.statusCode === 409, 'approvare un appuntamento che non è in attesa → 409', r.statusCode);
+r = await act({ type: 'mode', scope: 'studio', mode: 'manual' }, A); s = await st(E); ok(r.statusCode === 200 && s.modes.erodita === 'manual' && s.modes.jona === 'manual', 'l’amministratore sospende tutto lo studio → entrambe in gestione manuale', s.modes);
+r = await act({ type: 'resume', scope: 'studio', confirm: true }, A); s = await st(E); ok(r.statusCode === 200 && s.modes.erodita === 'auto', 'riattivazione dello studio da parte dell’amministratore', [r.statusCode, s.modes]);
+
 console.log('\n== Notifiche: ognuna gestisce solo le proprie ==');
 await act({ type: 'pushsub', sub: { endpoint: 'https://fcm.googleapis.com/fittizio-erodita' } }, E);
 r = await act({ type: 'pushoff', sub: { endpoint: 'https://fcm.googleapis.com/fittizio-erodita' } }, J); s = await st();

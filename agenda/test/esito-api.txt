@@ -60,6 +60,23 @@ PASS | mancata presenza su un annullato → 409
 PASS | amministratore sposta un appuntamento di Erodita → 200
 PASS | amministratore corregge una scheda → 200
 
+== Livelli operativi e gestione umana ==
+PASS | un’operatrice sospende tutto lo studio → 403
+PASS | livello non valido → 400
+PASS | Jona sospende il proprio assistente → 200
+PASS | Erodita resta in automatico
+PASS | riattivazione diretta senza controllo → 409
+PASS | richiesta di riattivazione: restituisce l’elenco da controllare, senza riattivare
+PASS | dopo la sola richiesta l’assistente è ancora sospeso
+PASS | Erodita non può riattivare l’assistente di Jona
+PASS | conferma dell’allineamento da parte di Jona → assistente riattivato
+PASS | Jona prende la conversazione di una cliente di Erodita → 403
+PASS | Jona prende in carico la conversazione di una sua cliente → 200
+PASS | restituire due volte la stessa conversazione → 409
+PASS | approvare un appuntamento che non è in attesa → 409
+PASS | l’amministratore sospende tutto lo studio → entrambe in gestione manuale
+PASS | riattivazione dello studio da parte dell’amministratore
+
 == Notifiche: ognuna gestisce solo le proprie ==
 PASS | Jona non può disattivare le notifiche di Erodita
 PASS | destinazione di notifica non riconosciuta → 400
@@ -68,4 +85,4 @@ PASS | destinazione di notifica non riconosciuta → 400
 PASS | 5.000 identificativi generati: tutti diversi, formato UUID
 PASS | migrazione v4 → v5: tutti i record conservati, numeri convertiti, accesso intatto
 
-51 superati, 0 falliti
+66 superati, 0 falliti

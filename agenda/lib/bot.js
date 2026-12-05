@@ -88,6 +88,17 @@ function giveUp(state, phone) {
 function choose(state, phone, o) {
   const c0 = convo(state, phone), d = c0.data, cl = who(state, phone), on = opName(state, d.op);
   if (!C.freeStarts(state, o.op, o.date, o.min, d.apptId).includes(o.start)) return propose(state, phone, d, 'Quell’orario è appena stato occupato. Ecco gli altri:');
+  if (C.modeOf(state, d.op) === 'approve') {   // L2: l'assistente propone, l'operatrice decide
+    if (d.kind === 'book') {
+      C.book(state, { opId: d.op, phone, service: d.service, date: o.date, start: o.start, status: 'hold' });
+      C.notice(state, d.op, `Da approvare: ${cl.name}, ${sName(state, d.service)}, ${C.fmtWhen(o.date, o.start)}.`);
+      say(state, phone, `Ho chiesto conferma a ${on} per ${C.fmtWhen(o.date, o.start)} (${sName(state, d.service)}). L’orario è tenuto per te, ma l’appuntamento è confermato solo quando te lo scrive lei.`);
+    } else {
+      C.takeover(state, phone, 'system', 'spostamento da approvare'); C.notice(state, d.op, `${cl.name} chiede di spostare ${sName(state, d.service)} a ${C.fmtWhen(o.date, o.start)}. Decidi tu: l’assistente non ha modificato nulla.`);
+      say(state, phone, `Ho passato a ${on} la tua richiesta di spostare l’appuntamento a ${C.fmtWhen(o.date, o.start)}. Per ora resta com’era: ti risponde lei.`);
+    }
+    return reset(state, phone);
+  }
   if (d.kind === 'book') {
     C.book(state, { opId: d.op, phone, service: d.service, date: o.date, start: o.start }); C.learnBooking(state, phone, d.service, o.start);
     say(state, phone, `Prenotato: ${sName(state, d.service)}\n${C.fmtWhen(o.date, o.start)} con ${on}, in ${ADDRESS}.\nTi scrivo il giorno prima per ricordartelo.`);
@@ -167,7 +178,7 @@ export function onTaken(state, req) {
 const busyTalking = c => c.step !== 'idle' && c.step !== 'reminder';
 export function sendReminder(state, a) {
   const cl = who(state, a.phone), c = convo(state, a.phone);
-  if (busyTalking(c)) return false;
+  if (busyTalking(c) || C.isTaken(state, a.phone) || C.modeOf(state, a.op) === 'manual') return false;   // nessun messaggio automatico se la conversazione o l'operatrice sono in gestione manuale
   a.reminded = true; c.step = 'reminder'; c.data = { apptId: a.id };
   say(state, a.phone, `Ciao ${cl.name}, ti ricordo l’appuntamento di domani, ${C.fmtWhen(a.date, a.start)}, con ${opName(state, a.op)} (${sName(state, a.service)}).\nConfermi? Puoi anche chiedermi di spostarlo o annullarlo.`);
 }
@@ -183,13 +194,18 @@ export function startOpMove(state, a) {
   propose(state, a.phone, { kind: 'opmove', op: a.op, service: a.service, min: a.min, apptId: a.id, pref: { date: a.date, time: a.start } }, 'Gli orari liberi più vicini sono:');
 }
 export function opBooked(state, a) {
-  const cl = who(state, a.phone); reset(state, a.phone); if (state.muted) delete state.muted[a.phone];
+  const cl = who(state, a.phone); reset(state, a.phone);
   say(state, a.phone, `Ciao ${cl.name}, ${opName(state, a.op)} ha fissato per te un appuntamento: ${C.fmtWhen(a.date, a.start)} (${sName(state, a.service)}). Se non va bene, scrivimi qui e lo spostiamo.`);
 }
 export function opMoved(state, a, old) {
-  const cl = who(state, a.phone); reset(state, a.phone); if (state.muted) delete state.muted[a.phone];
+  const cl = who(state, a.phone); reset(state, a.phone);
   say(state, a.phone, `Ciao ${cl.name}, ${opName(state, a.op)} ha spostato il tuo appuntamento (${sName(state, a.service)}) da ${C.fmtWhen(old.date, old.start)} a ${C.fmtWhen(a.date, a.start)}. Se non va bene, scrivimi qui e troviamo un altro orario.`);
 }
+// L2: esito dell'approvazione dell'operatrice
+export function opApprove(state, a) { const cl = who(state, a.phone); a.status = 'booked'; C.learnBooking(state, a.phone, a.service, a.start); reset(state, a.phone);
+  say(state, a.phone, `Confermato da ${opName(state, a.op)}: ${sName(state, a.service)}\n${C.fmtWhen(a.date, a.start)}, in ${ADDRESS}.\nTi scrivo il giorno prima per ricordartelo.`); }
+export function opReject(state, a) { const cl = who(state, a.phone); C.cancelAppt(state, a); reset(state, a.phone); C.takeover(state, a.phone, 'operator', 'richiesta non approvata');
+  say(state, a.phone, `${opName(state, a.op)} non può confermare ${C.fmtWhen(a.date, a.start)}. Ti scrive lei per trovare un altro orario.`); }
 export function opCancel(state, a) {
   const cl = who(state, a.phone); C.cancelAppt(state, a); reset(state, a.phone);
   say(state, a.phone, `Ciao ${cl.name}, purtroppo ${opName(state, a.op)} ha dovuto annullare l’appuntamento di ${C.fmtWhen(a.date, a.start)} (${sName(state, a.service)}). Ci scusiamo: scrivimi quando vuoi per fissarne un altro.`);
@@ -201,14 +217,24 @@ export async function handle(state, phone, text, auth) {
   say(state, phone, text, 'cli');
   const r = await understand(state, phone, text, auth), c = convo(state, phone), cl = who(state, phone);
   // Dopo il passaggio all'operatrice il chatbot tace su questa chat finché la cliente non torna a parlare di appuntamenti.
-  const muted = state.muted || (state.muted = {});
-  if (muted[phone] && c.step === 'idle') {
-    if (!(['book', 'move', 'cancel', 'price', 'where'].includes(r.intent) || r.service || r.cat || r.usual)) return;
-    delete muted[phone];
+  const S_TEL = C.STUDIO_PHONE;
+  // Conversazione gestita da una persona: l'assistente non interviene, il messaggio resta a disposizione dell'operatrice.
+  if (C.isTaken(state, phone)) { C.takeover(state, phone); return; }
+  // Automazione sospesa (L3) per l'operatrice della cliente o per tutto lo studio: si avvisa l'operatrice e si informa la cliente, una volta sola.
+  const paused = cl ? C.modeOf(state, cl.op) === 'manual' : ((state.auto || {}).studio || {}).mode === 'manual';
+  if (paused) {
+    C.takeover(state, phone, 'system', 'automazione sospesa');
+    if (cl) C.notice(state, cl.op, `${cl.name} ha scritto mentre l’assistente è sospeso: “${text.slice(0, 120)}”. Rispondile tu.`);
+    else state.ops.forEach(o => C.notice(state, o.id, `Il numero ${phone} ha scritto mentre l’assistente è sospeso: “${text.slice(0, 120)}”.`));
+    return say(state, phone, `In questo momento gli appuntamenti sono seguiti direttamente ${cl ? 'da ' + opName(state, cl.op) : 'dalle operatrici'}, non dall’assistente automatico. Ho consegnato il tuo messaggio: ti rispondono appena possibile. Per urgenze puoi chiamare lo studio al ${S_TEL}.`);
   }
   if (r.intent === 'price') return say(state, phone, 'Listino:\n' + state.services.filter(s => s.price).map(s => `${s.name}: ${s.price} €`).join('\n') + '\nPer gli altri trattamenti il prezzo viene indicato in consulenza.');
   if (r.intent === 'where') return say(state, phone, `Siamo in ${ADDRESS}. Riceviamo su appuntamento.`);
-  if (r.intent === 'human') { if (cl) C.notice(state, cl.op, `${cl.name} chiede di essere ricontattata.`); else state.ops.forEach(o => C.notice(state, o.id, `Il numero ${phone} chiede di parlare con un’operatrice.`)); return say(state, phone, 'Va bene, avviso le operatrici: ti rispondono loro appena possibile.'); }
+  if (r.intent === 'human') {   // la cliente chiede una persona: la conversazione passa all'operatrice e l'assistente si ferma
+    C.takeover(state, phone, 'client', 'richiesta della cliente'); reset(state, phone);
+    if (cl) C.notice(state, cl.op, `${cl.name} chiede di parlare con te: “${text.slice(0, 120)}”. L’assistente è sospeso su questa conversazione.`); else state.ops.forEach(o => C.notice(state, o.id, `Il numero ${phone} chiede di parlare con un’operatrice: “${text.slice(0, 120)}”.`));
+    return say(state, phone, `Va bene: ho avvisato ${cl ? opName(state, cl.op) : 'le operatrici'}, che ti risponde di persona appena possibile. Da ora l’assistente automatico non interviene più in questa conversazione. Per urgenze: ${S_TEL}.`);
+  }
   if (!cl) return newClient(state, phone, r, text);
   if (r.intent === 'keep') {   // "non voglio annullare": l'appuntamento resta com'è
     const a = C.nextAppt(state, phone); if (c.step === 'cancel?' || c.step === 'reminder') reset(state, phone);
@@ -255,6 +281,6 @@ export async function handle(state, phone, text, auth) {
   if (r.intent === 'cancel') return startCancel(state, phone);
   const a = C.nextAppt(state, phone);
   if (r.intent === 'greet' || r.intent === 'yes') return say(state, phone, `Ciao ${cl.name}! ${a ? `Il tuo prossimo appuntamento è ${C.fmtWhen(a.date, a.start)} con ${opName(state, a.op)} (${sName(state, a.service)}). ` : ''}Posso prenotare, spostare o annullare un appuntamento: dimmi pure.`);
-  if (++c.fails >= 2) { c.fails = 0; muted[phone] = true; C.notice(state, cl.op, `${cl.name} ha scritto messaggi che il sistema non ha capito: “${text.slice(0, 80)}”. Il chatbot resta in silenzio su questa chat finché non chiede di un appuntamento.`); return say(state, phone, `Sono un assistente automatico e gestisco solo gli appuntamenti: per il resto ho avvisato ${opName(state, cl.op)}, che ti risponde appena può. Se ti serve prenotare, spostare o annullare, scrivimelo qui.`); }
+  if (++c.fails >= 2) { c.fails = 0; C.takeover(state, phone, 'system', 'richiesta non gestibile', 12); C.notice(state, cl.op, `${cl.name} ha scritto messaggi che l’assistente non sa gestire: “${text.slice(0, 80)}”. L’assistente è sospeso su questa conversazione per 12 ore, o finché non la restituisci.`); return say(state, phone, `Sono un assistente automatico e gestisco solo gli appuntamenti: per il resto ho avvisato ${opName(state, cl.op)}, che ti risponde appena può. Se ti serve prenotare, spostare o annullare, scrivimelo qui.`); }
   say(state, phone, 'Sono l’assistente automatico di LashLab: posso solo prenotare, spostare o annullare un appuntamento, e darti prezzi e indirizzo. Cosa ti serve?');
 }

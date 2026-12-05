@@ -7,8 +7,8 @@ const STORE = { load, transact };
 import * as C from '../lib/core.js';
 import { randomBytes } from 'node:crypto';
 import * as P from '../lib/push.js';
-import { onTaken, sendReminder, sendSecondReminder, startOpMove, opCancel, opBooked, opMoved } from '../lib/bot.js';
-const OP_ACTIONS = ['take', 'half', 'block', 'free', 'cancel', 'noshow', 'client', 'import', 'addappt', 'moveappt', 'calkey', 'pushsub', 'pushoff'];
+import { onTaken, sendReminder, sendSecondReminder, startOpMove, opCancel, opBooked, opMoved, opApprove, opReject } from '../lib/bot.js';
+const OP_ACTIONS = ['take', 'half', 'block', 'free', 'cancel', 'noshow', 'client', 'import', 'addappt', 'moveappt', 'calkey', 'pushsub', 'pushoff', 'mode', 'resume', 'takeover', 'release', 'approve', 'reject'];
 const ADMIN_STORE = ['backups', 'backupnow', 'restore'];
 export default async function handler(req, res) {
   try {
@@ -46,7 +46,7 @@ export default async function handler(req, res) {
       if (codeInUse(state, a.code, a.op)) return bad(409, 'Questo codice è già usato per un altro accesso: scegline uno diverso');
       setOpCode(state, a.op, a.code); return done(who);
     }
-    if (['take', 'half', 'block', 'addappt', 'import', 'calkey', 'pushsub', 'pushoff'].includes(a.type) && !isOp(a.op)) return bad(400, 'Operatrice non valida');
+    if (['take', 'half', 'block', 'addappt', 'import', 'calkey', 'pushsub', 'pushoff', 'resume'].includes(a.type) && !isOp(a.op) && a.scope !== 'studio') return bad(400, 'Operatrice non valida');
     snap = P.snapshot(state); P.keys(state);
     const name = ph => (state.clients[ph] || {}).name || ph;
     switch (a.type) {
@@ -72,6 +72,24 @@ export default async function handler(req, res) {
         if (r.error) return bad(r.code === 'gone' ? 404 : r.code === 'overlap' || r.code === 'blocked' || r.code === 'outside' ? 409 : 400, r.error, { code: r.code });
         if (r.outside) C.notice(state, r.appt.op, `Eccezione: appuntamento di ${name(r.appt.phone)} spostato fuori orario di servizio, ${C.fmtWhen(r.appt.date, r.appt.start)}.`);
         opMoved(state, r.appt, r.old); break; }
+      // ---- livelli operativi e gestione umana ----
+      case 'mode': {   // sospende o limita l'assistente: per una operatrice (lei stessa o l'amministratore) o per tutto lo studio (solo amministratore)
+        const scope = a.scope === 'studio' ? 'studio' : a.op; if (scope === 'studio' && who !== 'admin') return bad(403, 'Solo chi amministra può sospendere l’assistente per tutto lo studio');
+        if (scope !== 'studio' && !isOp(scope)) return bad(400, 'Operatrice non valida'); if (!['auto', 'approve', 'manual'].includes(a.mode)) return bad(400, 'Livello non valido');
+        const cur = scope === 'studio' ? ((state.auto || {}).studio || {}).mode || 'auto' : (((state.auto || {}).ops || {})[scope] || {}).mode || 'auto';
+        if (a.mode === 'auto' && cur !== 'auto') return bad(409, 'Per riattivare l’assistente serve prima il controllo dell’agenda', { code: 'reconcile' });
+        C.setMode(state, scope, a.mode, who, a.reason); (scope === 'studio' ? state.ops.map(o => o.id) : [scope]).forEach(id => { if (id !== who) C.notice(state, id, a.mode === 'manual' ? 'L’assistente automatico è stato sospeso: i messaggi delle clienti arrivano a te.' : 'L’assistente ora propone gli appuntamenti e attende la tua approvazione.'); }); break; }
+      case 'resume': {   // riattivazione dopo una sospensione: prima il controllo, poi la conferma esplicita dell'operatrice
+        const scope = a.scope === 'studio' ? 'studio' : a.op; if (scope === 'studio' && who !== 'admin') return bad(403, 'Solo chi amministra può riattivare l’assistente per tutto lo studio');
+        const ids = scope === 'studio' ? state.ops.map(o => o.id) : [scope], rec = Object.fromEntries(ids.map(id => [id, C.reconcile(state, id)]));
+        if (a.confirm !== true) return reply(200, { reconcile: rec });
+        const open = ids.filter(id => rec[id].issues.some(x => x.kind === 'blocked' || x.kind === 'hold')); if (open.length) return bad(409, 'Ci sono appuntamenti da sistemare prima di riattivare l’assistente', { code: 'issues', reconcile: rec });
+        C.setMode(state, scope, 'auto', who, 'agenda verificata'); break; }
+      case 'takeover': { if (!state.clients[a.phone] && who !== 'admin') return bad(404, 'Cliente non trovata'); if (who !== 'admin' && state.clients[a.phone].op !== who) return bad(403, 'Cliente di un’altra operatrice'); C.takeover(state, a.phone, 'operator', 'presa in carico dall’operatrice'); break; }
+      case 'release': { if (who !== 'admin' && (state.clients[a.phone] || {}).op !== who) return bad(403, 'Cliente di un’altra operatrice'); if (!C.release(state, a.phone)) return bad(409, 'Questa conversazione è già seguita dall’assistente'); break; }
+      case 'approve': case 'reject': {
+        const x = state.appts.find(y => y.id === a.appt); if (!x) return bad(404, 'Appuntamento non trovato'); if (x.status !== 'hold') return bad(409, 'Questo appuntamento non è in attesa di approvazione');
+        a.type === 'approve' ? opApprove(state, x) : opReject(state, x); break; }
       case 'pushsub': { if (!P.subscribe(state, a.op, a.sub)) return bad(400, 'Questo telefono non può ricevere notifiche'); break; }
       case 'pushoff': { P.unsubscribe(state, String((a.sub || {}).endpoint || a.endpoint || ''), a.op); break; }   // disattivare ciò che non è attivo non è un errore
       case 'calkey': { (state.cal = state.cal || {})[a.op] = randomBytes(24).toString('base64url'); break; }

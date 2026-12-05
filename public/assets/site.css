@@ -165,7 +165,10 @@ footer.foot{background:var(--esp);color:#cdb79e}
 .fin a{text-decoration:none;display:inline-block;padding:6px 0}.fin a:hover{color:var(--gold)}
 .fin .logo{color:var(--gold);margin-bottom:14px}
 .fin address{font-style:normal;line-height:1.7}
-.legal{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font-size:14px;border-top:1px solid #3a2c20}
+.legal{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font-size:14px;border-top:1px solid #3a2c20;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:baseline}
+.legal .credit{font-size:13px;opacity:.8}
+.legal .credit a{color:inherit;font-weight:600;letter-spacing:.02em;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px;display:inline-block;padding:10px 2px;margin:-10px -2px}
+.legal .credit a:hover,.legal .credit a:focus-visible{text-decoration-color:currentColor;opacity:1}
 @media(max-width:860px){.fin{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
 

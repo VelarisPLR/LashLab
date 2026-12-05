@@ -290,6 +290,7 @@ function draw(){
   const myN=S.notices.filter(n=>n.op===op),openReq=S.requests.filter(r=>r.status==='open'&&me.services.includes(r.service));
   if(scr==='av'){seenN=myN.length;try{localStorage.setItem('ll-seen-'+op,seenN)}catch(e){}}
   const nb=openReq.length+Math.max(0,myN.length-seenN);
+  setBadge(isOp||S.locked?nb:0);
   const nav=$('nav');nav.innerHTML='';NAV.forEach(([k,l,p])=>{if(k==='ch'&&isOp)return;const b=btn(k==='ch'?'mob':'',null,()=>go(k));b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;b.append(el('span',null,l));if(k===scr)b.setAttribute('aria-current','page');if(k==='av'&&nb){const g=el('span','bdg',String(nb));g.setAttribute('aria-label',nb+' da vedere');b.append(g)}nav.append(b)});
   document.querySelectorAll('[data-scr]').forEach(b=>{b.hidden=b.dataset.scr!==scr});
   $('pChat').classList.toggle('off',scr!=='ch');$('pOps').classList.toggle('off',scr==='ch');
@@ -462,6 +463,11 @@ $('addForm').addEventListener('submit',async e=>{e.preventDefault();if(addPh==='
   catch(x){$('addErr').textContent='Connessione assente. Riprova.'}finally{$('addGo').disabled=false}});
 
 /* ---------- notifiche e installazione ---------- */
+let badgeN=-1;
+function setBadge(n){if(n===badgeN)return;badgeN=n;
+  try{if(navigator.setAppBadge){n>0?navigator.setAppBadge(n):navigator.clearAppBadge()}}catch(e){}
+  try{if(window.caches)caches.open('ll-badge').then(c=>c.put('/__badge',new Response(String(n)))).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S){badgeN=-1;call('state')}});
 const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 let swReg=null;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(async r=>{swReg=r;if('PushManager' in window){pushOn=!!(await r.pushManager.getSubscription());if(S)draw()}}).catch(()=>{});

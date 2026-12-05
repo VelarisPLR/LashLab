@@ -1,0 +1,163 @@
+
+1) Cliente abituale prenota un refill con indicazioni in testo libero
+   cliente: Ciao, vorrei prenotare un refill volume giovedì pomeriggio
+   bot: Ecco gli orari liberi di Jona:
+        1) giovedì 10 dicembre alle 14:00
+        2) giovedì 10 dicembre alle 15:00
+        3) giovedì 10 dicembre alle 16:00
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+   cliente: 1
+   bot: Prenotato: Refill Volume
+        giovedì 10 dicembre alle 14:00 con Jona, in Via Bruno Corti 13, Villanuova sul Clisi (BS).
+        Ti scrivo il giorno prima per ricordartelo.
+  ✓ prenotato giovedì 10 pomeriggio con Jona
+
+2) Trattamento da completare a domande
+   cliente: vorrei fare le extension
+   bot: Per le extension ciglia: è una prima applicazione o un refill?
+   cliente: prima applicazione
+   bot: Che effetto: One to One, Volume o Special?
+   cliente: volume
+   bot: Prima applicazione Volume con Erodita. Quando preferisci? Dimmi giorno e fascia, ad esempio “giovedì pomeriggio” o “sabato dopo le 10”.
+   cliente: sabato mattina
+   bot: Ecco gli orari liberi di Erodita:
+        1) sabato 12 dicembre alle 09:30
+        2) sabato 12 dicembre alle 10:00
+        3) sabato 12 dicembre alle 11:00
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+   cliente: la seconda
+   bot: Prenotato: Prima applicazione Volume
+        sabato 12 dicembre alle 10:00 con Erodita, in Via Bruno Corti 13, Villanuova sul Clisi (BS).
+        Ti scrivo il giorno prima per ricordartelo.
+  ✓ prima applicazione volume sabato 12 con Erodita, 90 minuti
+
+3) Cliente nuova: richiesta alle operatrici, poi presa in carico
+   cliente: Buongiorno vorrei fare le extension, è la prima volta
+   bot: Ciao, benvenuta da LashLab! Sono l’assistente del centro. Che effetto: One to One, Volume o Special?
+   cliente: one to one
+   bot: Come ti chiami?
+   cliente: Federica
+   bot: Piacere Federica! Quando preferiresti venire? Dimmi giorno e fascia, oppure “indifferente”.
+   cliente: venerdì dopo le 15
+   bot: Grazie Federica. Ho passato la richiesta alle operatrici per Prima applicazione One to One: ti scrivo appena una di loro ti prende in carico.
+  ✓ richiesta aperta, cliente non ancora assegnata
+  ✓ nessun appuntamento creato prima della decisione delle operatrici
+   [Erodita la prende]
+   bot: Ecco gli orari liberi di Erodita:
+        1) venerdì 11 dicembre alle 15:00
+        2) venerdì 11 dicembre alle 16:00
+        3) venerdì 11 dicembre alle 17:00
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+   cliente: 1
+   bot: Prenotato: Prima applicazione One to One
+        venerdì 11 dicembre alle 15:00 con Erodita, in Via Bruno Corti 13, Villanuova sul Clisi (BS).
+        Ti scrivo il giorno prima per ricordartelo.
+  ✓ prenotata venerdì 11 dopo le 15 con Erodita
+
+4) Spostamento chiesto dalla cliente, con rifiuto delle prime opzioni
+   cliente: devo spostare l'appuntamento
+   bot: Hai Refill Volume martedì 8 dicembre alle 10:00 con Jona. A quando lo spostiamo? Dimmi giorno e fascia.
+   cliente: mercoledì mattina
+   bot: Ecco gli orari liberi di Jona:
+        1) mercoledì 9 dicembre alle 09:00
+        2) mercoledì 9 dicembre alle 10:00
+        3) mercoledì 9 dicembre alle 11:00
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+   cliente: nessuno di questi
+   bot: Ecco altri orari:
+        1) mercoledì 9 dicembre alle 12:00
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+   cliente: va bene alle 15
+   bot: Fatto: Refill Volume spostato a mercoledì 9 dicembre alle 15:00 con Jona.
+  ✓ resta un solo appuntamento
+  ✓ spostato da martedì 8 dicembre alle 10:00 a mercoledì 9 dicembre alle 15:00
+
+5) Promemoria del giorno prima e conferma
+   bot: Ciao Chiara, ti ricordo l’appuntamento di domani, martedì 8 dicembre alle 10:00, con Jona (Refill Volume).
+        Confermi? Puoi anche chiedermi di spostarlo o annullarlo.
+   cliente: sì confermo
+   bot: Perfetto, a domani!
+  ✓ appuntamento confermato
+  ✓ nessun promemoria a chi non ha appuntamenti domani
+
+6) Variazione dell'operatrice: toglie la mattina, la cliente viene ricollocata
+   bot: Gli orari liberi più vicini sono:
+        1) martedì 8 dicembre alle 15:30
+        2) martedì 8 dicembre alle 16:00
+        3) martedì 8 dicembre alle 16:30
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+  ✓ appuntamento segnato da spostare
+   cliente: nessuno
+   bot: Ecco altri orari:
+        1) martedì 8 dicembre alle 17:00
+        2) lunedì 7 dicembre alle 10:00
+        3) mercoledì 9 dicembre alle 10:00
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+   cliente: 2
+   bot: Fatto: Refill Volume spostato a lunedì 7 dicembre alle 10:00 con Jona. Grazie della disponibilità!
+  ✓ ricollocata a lunedì 7 dicembre alle 10:00
+  ✓ la mattina tolta non è più prenotabile
+
+7) Annullamento, prezzi, indirizzo, messaggio non capito
+  ✓ appuntamento annullato
+  ✓ Jona riceve l'avviso
+  ✓ dopo due messaggi non capiti passa all'operatrice
+
+8) Nessuna sovrapposizione e rispetto delle disponibilità
+  ✓ nessun appuntamento sovrapposto
+  ✓ tutti gli appuntamenti dentro gli orari di servizio
+  ✓ nessuna prenotazione quando l'operatrice non è in servizio
+
+7b) Fuori tema insistito: un solo avviso, poi silenzio, poi ripresa
+  ✓ dopo il passaggio all’operatrice: nessun altro avviso e nessuna risposta
+  ✓ se torna a parlare di appuntamenti il chatbot riprende
+
+7c) Interventi a mano dell’operatrice, con messaggio alla cliente
+  ✓ aggiunta sopra un altro appuntamento: rifiutata con il nome di chi occupa l’orario
+  ✓ aggiunta di domenica, fuori dagli orari di servizio: rifiutata senza conferma esplicita
+  ✓ la stessa aggiunta con eccezione esplicita: consentita e segnalata
+  ✓ la cliente riceve il messaggio con giorno e orario
+  ✓ cliente nuova creata e assegnata a chi la inserisce
+  ✓ non si prenota a mano la cliente di un’altra operatrice
+  ✓ spostamento sopra un altro appuntamento: rifiutato
+  ✓ spostamento a mano: fatto e comunicato con vecchio e nuovo orario
+
+8a) Orario preciso: libero si prenota subito, occupato lo dice
+   cliente: vorrei un refill one to one martedì alle 10
+   bot: martedì 8 dicembre alle 10:00 non c’è disponibilità con Jona. Gli orari più vicini sono:
+        1) martedì 8 dicembre alle 09:00
+        2) martedì 8 dicembre alle 11:00
+        3) martedì 8 dicembre alle 11:30
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+  ✓ martedì alle 10 è di Chiara: risponde che non c’è disponibilità e propone i più vicini
+   cliente: allora martedì alle 11:30
+   bot: Prenotato: Refill One to One
+        martedì 8 dicembre alle 11:30 con Jona, in Via Bruno Corti 13, Villanuova sul Clisi (BS).
+        Ti scrivo il giorno prima per ricordartelo.
+  ✓ martedì 11:30 è libero: prenotato subito, 60 minuti
+
+8c) Scheda cliente: mancata presenza, doppio promemoria, abitudini
+  ✓ Silvia ha una mancata presenza, Chiara nessuna
+  ✓ il giorno stesso il secondo promemoria va solo a Silvia
+  ✓ segnalazione dell’operatrice: Chiara passa a 1
+  ✓ “il solito” = il suo trattamento abituale
+  ✓ senza indicazioni propone la fascia che sceglie di solito (mattina)
+  ✓ caricamento elenco: una riga valida, una scartata
+
+8b) Frasi libere gestite dalle regole
+  ✓ spostato a lunedì 7 dicembre alle 11:00
+
+9) Periodo generico: settimana prossima sul tardi
+   cliente: mi serve un refill volume la settimana prossima, meglio se sul tardi
+   bot: Ecco gli orari liberi di Jona:
+        1) lunedì 14 dicembre alle 17:00
+        2) martedì 15 dicembre alle 17:00
+        3) mercoledì 16 dicembre alle 17:00
+        Rispondi con il numero, oppure dimmi un altro giorno o orario.
+   cliente: 1
+   bot: Prenotato: Refill Volume
+        lunedì 14 dicembre alle 17:00 con Jona, in Via Bruno Corti 13, Villanuova sul Clisi (BS).
+        Ti scrivo il giorno prima per ricordartelo.
+  ✓ prenotato lunedì 14 dicembre alle 17:00
+
+Tutti i controlli superati

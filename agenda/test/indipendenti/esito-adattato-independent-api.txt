@@ -1,0 +1,12 @@
+Same-slot API mock: [ 200, 200 ] persisted new appointments: 1
+archivio: lettura fallita Error: 503 simulated
+StorageError: Archivio non raggiungibile
+    at load (file:///home/claude/lashlab/agenda/lib/store.js:14:146)
+    at async handler (file:///home/claude/lashlab/agenda/api/state.js:4:23)
+    at async call (file:///home/claude/lashlab/agenda/test/indipendenti/adattato-independent-api.mjs:5:107)
+    at async file:///home/claude/lashlab/agenda/test/indipendenti/adattato-independent-api.mjs:7:36
+Read error GET no auth: 503 undefined undefined
+Duplicate code accepted by API: 409 admin
+Unqualified assignment API: 403 null
+Other operator unsubscribe API (endpoint known): 200 1
+Stale move after noshow: confirmed Fatto: Refill Volume spostato a mercoledì 9 dicembre alle 09:00 con Jona.

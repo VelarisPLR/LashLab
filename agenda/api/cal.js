@@ -29,5 +29,5 @@ export default async function handler(req, res) {
     if (!want || a.length !== b.length || !timingSafeEqual(a, b)) { res.statusCode = 404; res.setHeader('Cache-Control', 'no-store'); return res.end('Calendario non trovato'); }
     res.statusCode = 200; res.setHeader('Content-Type', 'text/calendar; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
     res.end(ics(state, opId));
-  } catch (e) { console.error(e); res.statusCode = 500; res.end('Errore'); }
+  } catch (e) { console.error(e); res.statusCode = e && e.name === 'StorageError' ? 503 : 500; res.end('Calendario non disponibile'); }
 }

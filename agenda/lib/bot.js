@@ -93,7 +93,9 @@ function choose(state, phone, o) {
     say(state, phone, `Prenotato: ${sName(state, d.service)}\n${C.fmtWhen(o.date, o.start)} con ${on}, in ${ADDRESS}.\nTi scrivo il giorno prima per ricordartelo.`);
     C.notice(state, d.op, `Nuovo appuntamento: ${cl.name}, ${sName(state, d.service)}, ${C.fmtWhen(o.date, o.start)}.`);
   } else {
-    const a = state.appts.find(x => x.id === d.apptId), old = C.fmtWhen(a.date, a.start);
+    const a = state.appts.find(x => x.id === d.apptId);
+    if (!C.isActive(a)) { reset(state, phone); return say(state, phone, 'Quell’appuntamento non è più in agenda, quindi non posso spostarlo. Se vuoi prenotarne uno nuovo, scrivimelo.'); }   // annullato o mancato nel frattempo
+    const old = C.fmtWhen(a.date, a.start);
     C.moveAppt(state, a, o.date, o.start, d.kind === 'opmove' && a.blockAfter);
     if (d.kind === 'opmove' && (d.pos || 0) <= 3 && !d.refused) C.bumpFlex(state, phone, 1);      // ha accettato subito un cambio chiesto da noi
     say(state, phone, `Fatto: ${sName(state, a.service)} spostato a ${C.fmtWhen(o.date, o.start)} con ${on}.${d.kind === 'opmove' ? ' Grazie della disponibilità!' : ''}`);
@@ -161,13 +163,17 @@ export function onTaken(state, req) {
   say(state, req.phone, `Ciao ${cl.name}, ti seguirà ${opName(state, req.op)}.`);
   propose(state, req.phone, { kind: 'book', op: req.op, service: req.service, min: C.svc(state, req.service).min, pref: req.pref || {} });
 }
+// Se la cliente è a metà di un'altra richiesta (sta scegliendo un orario, per esempio) il promemoria aspetta il giro successivo.
+const busyTalking = c => c.step !== 'idle' && c.step !== 'reminder';
 export function sendReminder(state, a) {
   const cl = who(state, a.phone), c = convo(state, a.phone);
+  if (busyTalking(c)) return false;
   a.reminded = true; c.step = 'reminder'; c.data = { apptId: a.id };
   say(state, a.phone, `Ciao ${cl.name}, ti ricordo l’appuntamento di domani, ${C.fmtWhen(a.date, a.start)}, con ${opName(state, a.op)} (${sName(state, a.service)}).\nConfermi? Puoi anche chiedermi di spostarlo o annullarlo.`);
 }
 export function sendSecondReminder(state, a) {
   const cl = who(state, a.phone), c = convo(state, a.phone);
+  if (busyTalking(c)) return false;
   a.reminded2 = true; c.step = 'reminder'; c.data = { apptId: a.id, today: true };
   say(state, a.phone, `Ciao ${cl.name}, ti aspettiamo oggi alle ${C.fmtTime(a.start)} con ${opName(state, a.op)} (${sName(state, a.service)}). Mi confermi che ci sei?`);
 }
@@ -191,6 +197,7 @@ export function opCancel(state, a) {
 
 // ---------- ingresso ----------
 export async function handle(state, phone, text, auth) {
+  phone = C.normPhone(phone) || String(phone);
   say(state, phone, text, 'cli');
   const r = await understand(state, phone, text, auth), c = convo(state, phone), cl = who(state, phone);
   // Dopo il passaggio all'operatrice il chatbot tace su questa chat finché la cliente non torna a parlare di appuntamenti.
@@ -203,6 +210,10 @@ export async function handle(state, phone, text, auth) {
   if (r.intent === 'where') return say(state, phone, `Siamo in ${ADDRESS}. Riceviamo su appuntamento.`);
   if (r.intent === 'human') { if (cl) C.notice(state, cl.op, `${cl.name} chiede di essere ricontattata.`); else state.ops.forEach(o => C.notice(state, o.id, `Il numero ${phone} chiede di parlare con un’operatrice.`)); return say(state, phone, 'Va bene, avviso le operatrici: ti rispondono loro appena possibile.'); }
   if (!cl) return newClient(state, phone, r, text);
+  if (r.intent === 'keep') {   // "non voglio annullare": l'appuntamento resta com'è
+    const a = C.nextAppt(state, phone); if (c.step === 'cancel?' || c.step === 'reminder') reset(state, phone);
+    return say(state, phone, a ? `Nessun problema: il tuo appuntamento di ${C.fmtWhen(a.date, a.start)} con ${opName(state, a.op)} resta in agenda.` : 'Nessun problema. Se ti serve prenotare, spostare o annullare un appuntamento, scrivimelo qui.');
+  }
 
   if (c.step === 'pick') {
     const d = c.data, o = d.options;

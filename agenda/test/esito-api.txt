@@ -1,0 +1,71 @@
+
+== Codici di risposta: nessun falso successo ==
+PASS | azione sconosciuta (amministratore) → 400
+PASS | azione sconosciuta (operatrice) → 403
+PASS | corpo della richiesta non valido → 400
+PASS | richiesta inesistente → 404
+PASS | fascia su data non valida → 400
+PASS | fascia su 31 febbraio → 400
+PASS | blocco su orario non allineato → 400
+PASS | annullamento di appuntamento inesistente → errore
+PASS | scheda di cliente inesistente → errore
+PASS | elenco vuoto → 400
+PASS | elenco senza righe valide → 400
+
+== Date, orari, orizzonte ==
+PASS | data inesistente → 400
+PASS | 30 febbraio → 400
+PASS | giorno passato → 400
+PASS | oltre 60 giorni → 400
+PASS | oltre la mezzanotte → 400
+PASS | orario come testo → 400
+
+== Eccezioni esplicite e tracciate ==
+PASS | fuori orario senza conferma → 409 outside
+PASS | fuori orario con conferma → 200 e annotazione negli avvisi
+PASS | blocco di una mezz’ora libera → 200
+PASS | appuntamento sopra un blocco → 409 blocked
+PASS | il blocco non si scavalca con l’eccezione del fuori orario
+PASS | tolto il blocco, lo stesso appuntamento → 200
+PASS | stesso orario una seconda volta → 409 overlap
+PASS | blocco sopra un appuntamento → 400
+
+== Telefoni E.164 e anagrafiche ==
+PASS | cinque scritture dello stesso numero → nessuna nuova anagrafica
+PASS | numero troppo corto → 400
+PASS | numero con lettere → 400
+PASS | un appuntamento rifiutato non lascia una cliente nuova nell’elenco
+PASS | cliente nuova salvata in formato +39…
+PASS | messaggio da un numero non valido → 400
+
+== Abilitazioni e titolarità ==
+PASS | richiesta di microneedling da un numero nuovo creata
+PASS | Erodita (non abilitata) prende il microneedling → 403
+PASS | Jona (abilitata) lo prende → 200
+PASS | presa in carico una seconda volta → 409
+PASS | Jona fissa a mano una cliente di Erodita → 400
+PASS | Erodita fissa un trattamento che non svolge → 400
+PASS | codice operatrice uguale al codice principale → 409
+PASS | codice operatrice uguale a quello di un’altra → 409
+
+== Stati dell’appuntamento ==
+PASS | mancata presenza prima dell’orario → 409
+PASS | annullamento → 200
+PASS | annullamento ripetuto → 409
+PASS | spostamento di un appuntamento annullato → 404
+PASS | richiesta di ricollocazione di un annullato → 409
+PASS | mancata presenza su un annullato → 409
+
+== Amministratore: agisce su tutte le agende senza indicare l’operatrice ==
+PASS | amministratore sposta un appuntamento di Erodita → 200
+PASS | amministratore corregge una scheda → 200
+
+== Notifiche: ognuna gestisce solo le proprie ==
+PASS | Jona non può disattivare le notifiche di Erodita
+PASS | destinazione di notifica non riconosciuta → 400
+
+== Identificativi e migrazione ==
+PASS | 5.000 identificativi generati: tutti diversi, formato UUID
+PASS | migrazione v4 → v5: tutti i record conservati, numeri convertiti, accesso intatto
+
+51 superati, 0 falliti

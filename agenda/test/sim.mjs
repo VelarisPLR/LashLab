@@ -7,7 +7,7 @@ const last = (s, p) => s.chats[p].filter(x => x.who === 'bot').slice(-1)[0].text
 const talk = async (s, p, msgs, show = true) => { for (const m of msgs) { await handle(s, p, m, null); if (show) console.log(`   cliente: ${m}\n   bot: ${last(s, p).replace(/\n/g, '\n        ')}`); } };
 const fresh = () => C.seed('2026-12-07');
 const convo0 = (s, p) => s.convo[p].data;   // lunedì 7 dicembre 2026, ore 9
-const P = { paola: '+39 333 000 0004', chiara: '+39 333 000 0001', anna: '+39 333 000 0002', silvia: '+39 333 000 0003', nuova: '+39 347 111 2222' };
+const P = { paola: '+393330000004', chiara: '+393330000001', anna: '+393330000002', silvia: '+393330000003', nuova: '+393471112222' };
 
 console.log('\n1) Cliente abituale prenota un refill con indicazioni in testo libero');
 let s = fresh(); await talk(s, P.chiara, ['Ciao, vorrei prenotare un refill volume giovedì pomeriggio', '1']);
@@ -74,12 +74,13 @@ s = fresh(); await talk(s, P.silvia, ['che tempo fa oggi?', 'sai la ricetta dell
 console.log('\n7c) Interventi a mano dell’operatrice, con messaggio alla cliente');
 s = fresh();
 { let r = C.manualBook(s, { opId: 'jona', phone: P.chiara, service: 're-vol', date: '2026-12-08', start: 630 }); ok(/c’è già Chiara/.test(r.error || ''), 'aggiunta sopra un altro appuntamento: rifiutata con il nome di chi occupa l’orario');
-  r = C.manualBook(s, { opId: 'jona', phone: P.chiara, service: 're-vol', date: '2026-12-20', start: 600 }); ok(r.appt && r.appt.min === 60, 'aggiunta di domenica, fuori dagli orari di servizio: consentita');
+  r = C.manualBook(s, { opId: 'jona', phone: P.chiara, service: 're-vol', date: '2026-12-20', start: 600 }); ok(r.code === 'outside', 'aggiunta di domenica, fuori dagli orari di servizio: rifiutata senza conferma esplicita');
+  r = C.manualBook(s, { opId: 'jona', phone: P.chiara, service: 're-vol', date: '2026-12-20', start: 600, allowOutside: true }); ok(r.appt && r.appt.min === 60 && r.outside, 'la stessa aggiunta con eccezione esplicita: consentita e segnalata');
   B.opBooked(s, r.appt); ok(/Jona ha fissato per te.*domenica 20 dicembre alle 10:00/.test(last(s, P.chiara)), 'la cliente riceve il messaggio con giorno e orario');
-  r = C.manualBook(s, { opId: 'jona', phone: '340 5556677', name: 'Lucia', service: 'pa-oto', date: '2026-12-09', start: 900 }); ok(r.appt && s.clients['340 5556677'].op === 'jona', 'cliente nuova creata e assegnata a chi la inserisce');
+  r = C.manualBook(s, { opId: 'jona', phone: '340 5556677', name: 'Lucia', service: 'pa-oto', date: '2026-12-09', start: 900 }); ok(r.appt && s.clients['+393405556677'].op === 'jona', 'cliente nuova creata e assegnata a chi la inserisce');
   ok(/seguita da Erodita/.test(C.manualBook(s, { opId: 'jona', phone: P.silvia, service: 're-oto', date: '2026-12-09', start: 600 }).error || ''), 'non si prenota a mano la cliente di un’altra operatrice');
   const a0 = C.nextAppt(s, P.silvia); r = C.manualMove(s, a0.id, '2026-12-10', 930); ok(/c’è già Paola/.test(r.error || ''), 'spostamento sopra un altro appuntamento: rifiutato');
-  r = C.manualMove(s, a0.id, '2026-12-09', 690); B.opMoved(s, r.appt, r.old); ok(a0.date === '2026-12-09' && a0.start === 690 && /ha spostato il tuo appuntamento.*da martedì 8 dicembre alle 10:00 a mercoledì 9 dicembre alle 11:30/.test(last(s, P.silvia)), 'spostamento a mano: fatto e comunicato con vecchio e nuovo orario'); }
+  r = C.manualMove(s, a0.id, '2026-12-09', 690); if (r.error) console.log(r); B.opMoved(s, r.appt, r.old); ok(a0.date === '2026-12-09' && a0.start === 690 && /ha spostato il tuo appuntamento.*da martedì 8 dicembre alle 10:00 a mercoledì 9 dicembre alle 11:30/.test(last(s, P.silvia)), 'spostamento a mano: fatto e comunicato con vecchio e nuovo orario'); }
 
 console.log('\n8a) Orario preciso: libero si prenota subito, occupato lo dice');
 s = fresh(); await talk(s, P.anna, ['vorrei un refill one to one martedì alle 10']);
@@ -93,7 +94,7 @@ C.setClock(s, '2026-12-08', 8 * 60); ok(C.secondReminders(s).map(x => x.phone).j
 a = C.nextAppt(s, P.chiara); C.setClock(s, a.date, 12 * 60); C.markNoShow(s, a.id); ok(s.clients[P.chiara].noShow === 1 && a.status === 'noshow' && C.freeStarts(s, 'jona', a.date, 60).length >= 0, 'segnalazione dell’operatrice: Chiara passa a 1');
 s = fresh(); await talk(s, P.chiara, ['vorrei prenotare il solito'], false); ok(/Refill Volume/.test(last(s, P.chiara)), '“il solito” = il suo trattamento abituale');
 await talk(s, P.chiara, ['indifferente'], false); ok(convo0(s, P.chiara).options.every(o => o.start < 13 * 60), 'senza indicazioni propone la fascia che sceglie di solito (mattina)');
-ok(C.importClients(s, 'erodita', [{ name: 'Maria Rossi', phone: '333 1234567', storica: true }, { name: '', phone: 'x' }]) === 1 && s.clients['333 1234567'].op === 'erodita', 'caricamento elenco: una riga valida, una scartata');
+ok(C.importClients(s, 'erodita', [{ name: 'Maria Rossi', phone: '333 1234567', storica: true }, { name: '', phone: 'x' }]) === 1 && s.clients['+393331234567'].op === 'erodita', 'caricamento elenco: una riga valida, una scartata');
 
 console.log('\n8b) Frasi libere gestite dalle regole');
 s = fresh(); await talk(s, P.chiara, ['ho un imprevisto col lavoro, riusciamo a fare un altro giorno? anche di mattina', 'facciamo il secondo dai'], false);

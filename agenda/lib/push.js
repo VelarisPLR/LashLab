@@ -19,7 +19,8 @@ export function subscribe(state, opId, sub) {
   const list = ((state.push = state.push || {})[opId] = (state.push[opId] || []).filter(s => s.endpoint !== sub.endpoint));
   list.push({ endpoint: String(sub.endpoint).slice(0, 600), at: Date.now() }); state.push[opId] = list.slice(-6); return true;
 }
-export function unsubscribe(state, endpoint) { for (const k of Object.keys(state.push || {})) state.push[k] = state.push[k].filter(s => s.endpoint !== endpoint); }
+// Toglie un telefono solo dall'elenco dell'operatrice indicata: nessuna può disattivare le notifiche di un'altra.
+export function unsubscribe(state, endpoint, opId) { const l = (state.push || {})[opId]; if (!l) return false; const n = l.length; state.push[opId] = l.filter(s => s.endpoint !== endpoint); return state.push[opId].length < n; }
 // Fotografia prima dell'azione, per capire dopo quali avvisi e quali richieste sono nuovi.
 export const snapshot = state => ({ n: new Set(state.notices.map(x => x.id)), r: new Set(state.requests.map(x => x.id)) });
 export async function flush(state, snap, site, skipOp) {
@@ -30,7 +31,7 @@ export async function flush(state, snap, site, skipOp) {
   const jobs = [];
   for (const opId of ops) for (const s of (state.push || {})[opId] || []) jobs.push((async () => {
     try { const r = await fetch(s.endpoint, { method: 'POST', signal: AbortSignal.timeout(4000), headers: { TTL: '86400', Urgency: 'high', Authorization: auth(state, s.endpoint, site) } });
-      if (r.status === 404 || r.status === 410) unsubscribe(state, s.endpoint); else if (!r.ok) console.warn('push', r.status, (await r.text()).slice(0, 160)); }
+      if (r.status === 404 || r.status === 410) unsubscribe(state, s.endpoint, opId); else if (!r.ok) console.warn('push', r.status, (await r.text()).slice(0, 160)); }
     catch (e) { console.warn('push error', String(e).slice(0, 120)); }
   })());
   await Promise.allSettled(jobs); return jobs.length;

@@ -16,6 +16,8 @@ export function parseRules(text, today) {
   const no = /^(no|non)\b/.test(t);
   // intenzione
   if (/\b(annull|disdi|disdett|cancell)|non (posso|riesco) (piu )?(venire|esserci)/.test(t)) r.intent = 'cancel';
+  // "non voglio annullare", "non devo disdire": la negazione ribalta la richiesta
+  if (/\bnon (voglio|vorrei|devo|intendo|ho intenzione di|posso|la voglio|lo voglio)( piu| mica| proprio)? (annull|disdi|cancell)|\bnon annull|\bnon disdi|\bnon cancell/.test(t)) r.intent = 'keep';
   else if (/\b(spost|cambi(o|are|amo)|anticip|posticip|rimand|rinvi)|altro giorno|altra data|altro orario|imprevisto|non (ce la faccio|riesco) (per|a venire)/.test(t)) r.intent = 'move';
   else if (/nessun[oa]?\b|altri orari|altre date|altro orario|non mi va(nno)? bene|non riesco in quest/.test(t)) r.intent = 'none';
   else if (/quanto cost|prezz|listino|quanto viene|costo/.test(t)) r.intent = 'price';

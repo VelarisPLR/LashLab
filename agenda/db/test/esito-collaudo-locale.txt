@@ -1,0 +1,50 @@
+== 1. Cinquanta richieste concorrenti sullo stesso orario ==
+PASS | richieste riuscite | 1
+PASS | richieste rifiutate per sovrapposizione | 49
+PASS | appuntamenti salvati in quell'orario | 1
+PASS | clienti nuove rimaste dopo i 49 rifiuti (solo quella riuscita) | 1
+PASS | messaggi in uscita creati | 1
+== 2. Cinquanta richieste concorrenti su orari distinti ==
+PASS | richieste inviate | 50
+PASS | richieste riuscite | 50
+PASS | appuntamenti salvati (nessuna modifica persa) | 50
+== 3. Stessa chiave di idempotenza, venti invii concorrenti ==
+PASS | appuntamenti creati | 1
+PASS | risposte con lo stesso identificativo | 1
+PASS | risposte ricevute | 20
+PASS | risposte marcate come ripetizione | 19
+== 7-10. Validazioni ==
+PASS | numero non E.164 rifiutato dalla funzione | "code": "phone"
+PASS | numero non E.164 rifiutato dal vincolo, anche scrivendo direttamente | 1
+PASS | stesso numero due volte: vincolo di unicità | 1
+PASS | data inesistente (99 dicembre) | 1
+PASS | data inesistente (30 febbraio) | 1
+PASS | orario passato | "code": "past"
+PASS | oltre l'orizzonte di 60 giorni | "code": "horizon"
+PASS | operatrice non abilitata (funzione) | "code": "service"
+PASS | operatrice non abilitata (vincolo, scrittura diretta) | 1
+PASS | cliente di un'altra operatrice | "code": "owner"
+PASS | fuori orario senza eccezione (domenica) | "code": "outside"
+PASS | fuori orario con eccezione esplicita: riuscita e marcata | "outside": true
+PASS | orario bloccato | "code": "blocked"
+PASS | il blocco non si scavalca con l'eccezione del fuori orario | "code": "blocked"
+PASS | sovrapposizione scrivendo direttamente nella tabella: fermata dal vincolo | 1
+PASS | una prenotazione rifiutata non lascia cliente, messaggio o registro | 53/53/53
+== 10-11. Stati e conflitti tra dispositivi ==
+PASS | spostamento con versione superata: conflitto | "code": "conflict"
+PASS | spostamento con versione corretta | "ok": true
+PASS | secondo dispositivo con la versione vecchia: conflitto, nessuna sovrascrittura | "code": "conflict"
+PASS | l'appuntamento è rimasto dove l'ha messo il primo dispositivo | 2026-12-17 15:00:00
+PASS | spostamento sopra un altro appuntamento | "code": "overlap"
+PASS | annullamento | "ok": true
+PASS | annullamento ripetuto | "code": "state"
+PASS | spostamento di un annullato | "code": "gone"
+PASS | ritorno ad attivo scrivendo direttamente: fermato dalla regola del database | 1
+PASS | ogni operazione riuscita ha il suo messaggio in uscita (prenotato, spostato, annullato) | appointment_booked,appointment_moved,appointment_cancelled
+PASS | registro delle operazioni sullo stesso appuntamento | book:collaudo,move:telefono-A,cancel:telefono-A
+== 6. Migrazione con conservazione dei record ==
+PASS | record identici dopo la migrazione 003 (conteggi e impronta delle anagrafiche) | 53/53/55/bfac2eabda55ca7a7cdbce1b82ec65fe
+PASS | nuova colonna presente con valore predefinito | t
+PASS | versione dello schema | 3
+
+42 superati, 0 falliti

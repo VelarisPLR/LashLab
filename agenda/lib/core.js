@@ -1,7 +1,8 @@
 // Motore delle prenotazioni: funzioni pure su un unico oggetto di stato.
+import { randomUUID } from 'node:crypto';
 // Date come 'YYYY-MM-DD', orari come minuti dalla mezzanotte, fuso Europe/Rome.
 
-export const VERSION = 4;           // cambia quando cambia la forma dei dati salvati
+export const VERSION = 5;           // cambia quando cambia la forma dei dati salvati
 export const STEP = 30;            // granularità degli orari proposti (minuti)
 export const HORIZON = 60;         // giorni in avanti in cui si cercano orari
 const WD = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
@@ -11,6 +12,16 @@ export const pad = n => String(n).padStart(2, '0');
 export const fmtTime = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 const toUTC = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)); };
 const fromUTC = t => `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+// Una data è valida solo se esiste davvero nel calendario (il 31 febbraio no).
+export const validDate = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && fromUTC(toUTC(d)) === d;
+// Numeri di telefono in formato E.164 (+393331234567). Senza prefisso internazionale si assume l'Italia.
+export function normPhone(p) {
+  let s = String(p == null ? '' : p).trim().replace(/[\s().\-\/]/g, '');
+  if (!/^\+?\d+$/.test(s)) return null;
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  if (!s.startsWith('+')) s = (/^39\d{9,10}$/.test(s) ? '+' : '+39') + s;
+  return /^\+[1-9]\d{6,14}$/.test(s) ? s : null;
+}
 export const addDays = (d, n) => { const t = toUTC(d); t.setUTCDate(t.getUTCDate() + n); return fromUTC(t); };
 export const weekday = d => toUTC(d).getUTCDay();
 export const fmtDate = d => { const t = toUTC(d); return `${WD[t.getUTCDay()]} ${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`; };
@@ -23,11 +34,11 @@ export function now(state) {
 }
 export const setClock = (state, date, min) => { state.clock = `${date}T${fmtTime(min)}`; };
 
-let seq = 0;
-const uid = p => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
+const uid = p => `${p}_${randomUUID()}`;   // identificativi non prevedibili e senza collisioni tra istanze
 export const op = (state, id) => state.ops.find(o => o.id === id);
 export const svc = (state, id) => state.services.find(s => s.id === id);
 export const opsFor = (state, serviceId) => state.ops.filter(o => o.services.includes(serviceId));
+export const isActive = a => !!a && a.status !== 'cancelled' && a.status !== 'noshow';
 export const activeAppts = state => state.appts.filter(a => a.status !== 'cancelled' && a.status !== 'noshow');
 export function nextAppt(state, phone) {
   const n = now(state);
@@ -43,9 +54,9 @@ export const bandOf = cl => (cl.am + cl.pm < 2 || cl.am === cl.pm) ? null : cl.a
 export const visits = (state, phone) => { const n = now(state); return state.appts.filter(a => a.phone === phone && a.date < n.date && a.status !== 'cancelled' && a.status !== 'noshow' && a.status !== 'move').length; };
 export function learnBooking(state, phone, service, start) { const cl = state.clients[phone]; if (!cl) return; { const rf = service.replace(/^pa-/, 're-'); cl.usual = state.services.some(x => x.id === rf) ? rf : service; } cl[start < 13 * 60 ? 'am' : 'pm']++; if (!cl.storica && visits(state, phone) >= 3) cl.storica = true; }
 export function bumpFlex(state, phone, delta) { const cl = state.clients[phone]; if (cl) cl.flex = Math.max(1, Math.min(5, cl.flex + delta)); }
-export function markNoShow(state, apptId) { const a = state.appts.find(x => x.id === apptId), n = now(state); if (!a || a.status === 'cancelled' || a.status === 'noshow' || a.date > n.date) return null; a.status = 'noshow'; const cl = state.clients[a.phone]; if (cl) cl.noShow++; return a; }
-export function patchClient(state, phone, p) { const cl = state.clients[phone]; if (!cl) return; if (typeof p.storica === 'boolean') cl.storica = p.storica; if (Number.isInteger(p.flex)) cl.flex = Math.max(1, Math.min(5, p.flex)); if (Number.isInteger(p.noShow)) cl.noShow = Math.max(0, Math.min(99, p.noShow)); }
-export function importClients(state, opId, rows) { let n = 0; for (const r of rows.slice(0, 500)) { const name = String(r.name || '').trim().slice(0, 40), phone = String(r.phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 24); if (!name || phone.replace(/\D/g, '').length < 6) continue; if (state.clients[phone] && state.clients[phone].op !== opId) continue; if (state.clients[phone]) { state.clients[phone].name = name; if (typeof r.storica === 'boolean') state.clients[phone].storica = r.storica; } else state.clients[phone] = newClient(name, opId, { storica: r.storica !== false }); n++; } return n; }
+export function markNoShow(state, apptId) { const a = state.appts.find(x => x.id === apptId), n = now(state); if (!isActive(a) || a.date > n.date || (a.date === n.date && n.min < a.start)) return null; a.status = 'noshow'; const cl = state.clients[a.phone]; if (cl) cl.noShow++; return a; }
+export function patchClient(state, phone, p) { const cl = state.clients[normPhone(phone)]; if (!cl) return null; if (typeof p.storica === 'boolean') cl.storica = p.storica; if (Number.isInteger(p.flex)) cl.flex = Math.max(1, Math.min(5, p.flex)); if (Number.isInteger(p.noShow)) cl.noShow = Math.max(0, Math.min(99, p.noShow)); return cl; }
+export function importClients(state, opId, rows) { let n = 0; for (const r of rows.slice(0, 500)) { const name = String(r.name || '').trim().slice(0, 40), phone = normPhone(r.phone); if (!name || !phone) continue; if (state.clients[phone] && state.clients[phone].op !== opId) continue; if (state.clients[phone]) { state.clients[phone].name = name; if (typeof r.storica === 'boolean') state.clients[phone].storica = r.storica; } else state.clients[phone] = newClient(name, opId, { storica: r.storica !== false }); n++; } return n; }
 
 // --- disponibilità e orari liberi ---
 const overlaps = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
@@ -92,67 +103,85 @@ export function book(state, { opId, phone, service, date, start, status = 'booke
   state.appts.push(a); return a;
 }
 // --- interventi a mano dell'operatrice: può andare oltre i propri orari, mai sopra un altro appuntamento ---
-function manualCheck(state, opId, date, start, min, exceptId) {
+// Eccezione ammessa, e solo se richiesta in modo esplicito: fuori dall'orario di servizio (allowOutside).
+// Mai: date inesistenti, passato, oltre l'orizzonte dell'agenda, sopra un blocco o un altro appuntamento.
+function manualCheck(state, opId, date, start, min, exceptId, allowOutside) {
   const n = now(state);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Number.isInteger(start) || start < 0 || start + min > 1440 || start % 5) return 'Giorno o orario non valido';
-  if (date < n.date) return 'Il giorno scelto è già passato';
+  if (!validDate(date) || !Number.isInteger(start) || start < 0 || start + min > 1440 || start % 5) return { code: 'invalid', error: 'Giorno o orario non valido' };
+  if (date < n.date) return { code: 'past', error: 'Il giorno scelto è già passato' };
+  if (date === n.date && start < n.min) return { code: 'past', error: 'L’orario scelto è già passato' };
+  if (date > addDays(n.date, HORIZON - 1)) return { code: 'horizon', error: `Si può fissare al massimo entro ${HORIZON} giorni` };
   const hit = activeAppts(state).find(x => x.op === opId && x.date === date && x.id !== exceptId && overlaps(start, start + min, x.start, x.start + x.min));
-  if (hit) return `In quell’orario c’è già ${(state.clients[hit.phone] || {}).name || 'un’altra cliente'} (${fmtTime(hit.start)}–${fmtTime(hit.start + hit.min)})`;
+  if (hit) return { code: 'overlap', error: `In quell’orario c’è già ${(state.clients[hit.phone] || {}).name || 'un’altra cliente'} (${fmtTime(hit.start)}–${fmtTime(hit.start + hit.min)})` };
+  const blk = state.blocks.find(b => b.op === opId && b.date === date && overlaps(start, start + min, b.start, b.start + b.min));
+  if (blk) return { code: 'blocked', error: `Hai bloccato ${fmtTime(blk.start)}–${fmtTime(blk.start + blk.min)}: sbloccalo prima di fissare qui` };
+  if (!allowOutside && !availOf(state, opId, date).some(([f, t]) => start >= f && start + min <= t)) return { code: 'outside', error: 'È fuori dal tuo orario di servizio' };
   return null;
 }
-export function manualBook(state, { opId, phone, name, service, date, start }) {
+export function manualBook(state, { opId, phone, name, service, date, start, allowOutside }) {
   const o = op(state, opId), s = svc(state, service);
-  if (!o || !s || !o.services.includes(service)) return { error: 'Trattamento non valido per questa operatrice' };
-  phone = String(phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 24);
-  if (!state.clients[phone]) { name = String(name || '').trim().slice(0, 40); if (!name || phone.replace(/\D/g, '').length < 6) return { error: 'Per una cliente nuova servono nome e telefono' }; state.clients[phone] = newClient(name, opId); }
-  else if (state.clients[phone].op !== opId) return { error: `Questa cliente è seguita da ${op(state, state.clients[phone].op).name}` };
-  const err = manualCheck(state, opId, date, start, s.min); if (err) return { error: err };
-  const a = book(state, { opId, phone, service, date, start }); learnBooking(state, phone, service, start); return { appt: a };
+  if (!o || !s || !o.services.includes(service)) return { code: 'service', error: 'Trattamento non valido per questa operatrice' };
+  const e164 = normPhone(phone); if (!e164) return { code: 'phone', error: 'Numero di telefono non valido' };
+  const known = state.clients[e164];
+  if (known && known.op !== opId) return { code: 'owner', error: `Questa cliente è seguita da ${op(state, known.op).name}` };
+  name = String(name || '').trim().slice(0, 40); if (!known && !name) return { code: 'name', error: 'Per una cliente nuova servono nome e telefono' };
+  const err = manualCheck(state, opId, date, start, s.min, null, allowOutside === true); if (err) return err;   // la cliente nuova si crea solo se l'appuntamento è valido
+  if (!known) state.clients[e164] = newClient(name, opId);
+  const a = book(state, { opId, phone: e164, service, date, start }); learnBooking(state, e164, service, start); return { appt: a, outside: !availOf(state, opId, date).some(([f, t]) => start >= f && start + s.min <= t) };
 }
-export function manualMove(state, apptId, date, start) {
-  const a = activeAppts(state).find(x => x.id === apptId); if (!a) return { error: 'Appuntamento non trovato' };
-  if (a.date === date && a.start === start) return { error: 'È già in quell’orario' };
-  const err = manualCheck(state, a.op, date, start, a.min, a.id); if (err) return { error: err };
-  const old = { date: a.date, start: a.start }; a.date = date; a.start = start; a.status = 'booked'; a.reminded = false; delete a.reminded2; delete a.blockAfter; return { appt: a, old };
+export function manualMove(state, apptId, date, start, allowOutside) {
+  const a = activeAppts(state).find(x => x.id === apptId); if (!a) return { code: 'gone', error: 'Appuntamento non trovato o non più attivo' };
+  if (a.date === date && a.start === start) return { code: 'same', error: 'È già in quell’orario' };
+  const err = manualCheck(state, a.op, date, start, a.min, a.id, allowOutside === true); if (err) return err;
+  const old = { date: a.date, start: a.start }; a.date = date; a.start = start; a.status = 'booked'; a.reminded = false; delete a.reminded2; delete a.blockAfter;
+  return { appt: a, old, outside: !availOf(state, a.op, date).some(([f, t]) => start >= f && start + a.min <= t) };
 }
 export function moveAppt(state, a, date, start, blockOld) {
+  if (!isActive(a)) return null;   // un appuntamento annullato o mancato non si rianima
   if (blockOld) state.blocks.push({ id: uid('b'), op: a.op, date: a.date, start: a.start, min: a.min });
   a.date = date; a.start = start; a.status = 'confirmed'; a.reminded = false; delete a.blockAfter; return a;
 }
-export function cancelAppt(state, a) { a.status = 'cancelled'; }
+export function cancelAppt(state, a) { if (!isActive(a)) return false; a.status = 'cancelled'; return true; }
 
 // --- azioni dell'operatrice ---
 // Imposta gli intervalli di servizio di un giorno; gli appuntamenti rimasti fuori vanno spostati.
 export function setAvail(state, opId, date, intervals) {
+  if (!op(state, opId) || !validDate(date)) return null;
   state.avail[opId] = state.avail[opId] || {}; state.avail[opId][date] = intervals;
   const out = [];
   for (const a of activeAppts(state)) if (a.op === opId && a.date === date && a.status !== 'move' && !intervals.some(([f, t]) => a.start >= f && a.start + a.min <= t)) { a.status = 'move'; out.push(a); }
   return out;
 }
 export function toggleHalf(state, opId, date, half, on) {
+  if (!op(state, opId) || !validDate(date) || !['am', 'pm'].includes(half)) return null;
   const cur = availOf(state, opId, date), [lo, hi] = half === 'am' ? [0, 13 * 60] : [13 * 60, 24 * 60];
   const keep = cur.filter(([f]) => !(f >= lo && f < hi));
   const def = half === 'am' ? [9 * 60, 13 * 60] : [14 * 60, 18 * 60];
   return setAvail(state, opId, date, on ? [...keep, def].sort((a, b) => a[0] - b[0]) : keep);
 }
 export function toggleBlock(state, opId, date, start) {
+  if (!op(state, opId) || !validDate(date) || !Number.isInteger(start) || start < 0 || start >= 1440 || start % STEP) return null;
   const i = state.blocks.findIndex(b => b.op === opId && b.date === date && start >= b.start && start < b.start + b.min);
-  if (i >= 0) state.blocks.splice(i, 1); else state.blocks.push({ id: uid('b'), op: opId, date, start, min: STEP });
+  if (i >= 0) { state.blocks.splice(i, 1); return 'off'; }
+  if (activeAppts(state).some(a => a.op === opId && a.date === date && overlaps(start, start + STEP, a.start, a.start + a.min))) return null;   // non si blocca sopra un appuntamento
+  state.blocks.push({ id: uid('b'), op: opId, date, start, min: STEP }); return 'on';
 }
-export function freeAppt(state, apptId) { const a = state.appts.find(x => x.id === apptId); if (!a || a.status === 'cancelled') return null; a.status = 'move'; a.blockAfter = true; return a; }
+export function freeAppt(state, apptId) { const a = state.appts.find(x => x.id === apptId); if (!isActive(a) || a.status === 'move') return null; a.status = 'move'; a.blockAfter = true; return a; }
 
 // --- richieste delle nuove clienti ---
 export function addRequest(state, { phone, name, service, pref }) { const r = { id: uid('r'), phone, name, service, pref, status: 'open', op: null }; state.requests.unshift(r); return r; }
 export function takeRequest(state, reqId, opId) {
-  const r = state.requests.find(x => x.id === reqId); if (!r || r.status !== 'open') return null;
-  r.status = 'taken'; r.op = opId; if (!state.clients[r.phone]) state.clients[r.phone] = newClient(r.name, opId); return r;
+  const r = state.requests.find(x => x.id === reqId), o = op(state, opId); if (!r || r.status !== 'open' || !o || !o.services.includes(r.service)) return null;   // solo chi fa quel trattamento
+  r.status = 'taken'; r.op = opId;
+  if (!state.clients[r.phone]) state.clients[r.phone] = newClient(r.name, opId); else if (state.clients[r.phone].op !== opId) r.guest = true;   // resta cliente della sua operatrice: ospite per questo trattamento
+  return r;
 }
 export function remindersDue(state) { const t = addDays(now(state).date, 1); return activeAppts(state).filter(a => a.date === t && !a.reminded && a.status !== 'move'); }
 // secondo promemoria, il giorno stesso, solo per chi ha già saltato un appuntamento
 export function secondReminders(state) { const n = now(state); return activeAppts(state).filter(a => a.date === n.date && a.start > n.min && !a.reminded2 && a.status !== 'move' && (state.clients[a.phone] || {}).noShow > 0); }
 
 // --- dati iniziali ---
-export function seed(clockDate) {
+export function seed(clockDate, demo = true) {
   const services = [
     { id: 'pa-oto', name: 'Prima applicazione One to One', cat: 'ext', min: 90, price: 70 },
     { id: 'pa-vol', name: 'Prima applicazione Volume', cat: 'ext', min: 90, price: 80 },
@@ -177,12 +206,26 @@ export function seed(clockDate) {
     if (w >= 1 && w <= 5) state.avail.jona[d] = [[9 * 60, 13 * 60], [14 * 60, 18 * 60]]; else if (w === 6) state.avail.jona[d] = [[9 * 60, 13 * 60]];
     if (w >= 2 && w <= 6) state.avail.erodita[d] = [[9 * 60 + 30, 13 * 60], [14 * 60, 19 * 60]];
   }
+  if (!demo) { state.avail = { jona: {}, erodita: {} }; return state; }
   // clienti e appuntamenti di esempio
   const firstDay = (opId, from) => { for (let i = from; i < 20; i++) { const d = addDays(today, i); if (availOf(state, opId, d).length) return d; } };
   const mk = (phone, name, opId, service, dayFrom, start, status, extra) => { state.clients[phone] = newClient(name, opId, { usual: service, ...extra }); book(state, { opId, phone, service, date: firstDay(opId, dayFrom), start, status }); };
-  mk('+39 333 000 0001', 'Chiara', 'jona', 're-vol', 1, 10 * 60, 'booked', { storica: true, flex: 4, am: 5, pm: 1 });
-  mk('+39 333 000 0002', 'Anna', 'jona', 'pa-oto', 1, 14 * 60, 'confirmed');
-  mk('+39 333 000 0003', 'Silvia', 'erodita', 'henne', 1, 10 * 60, 'booked', { storica: true, noShow: 1, flex: 2, am: 1, pm: 4 });
-  mk('+39 333 000 0004', 'Paola', 'erodita', 're-oto', 3, 15 * 60, 'confirmed', { storica: true, pm: 6 });
+  mk('+393330000001', 'Chiara', 'jona', 're-vol', 1, 10 * 60, 'booked', { storica: true, flex: 4, am: 5, pm: 1 });
+  mk('+393330000002', 'Anna', 'jona', 'pa-oto', 1, 14 * 60, 'confirmed');
+  mk('+393330000003', 'Silvia', 'erodita', 'henne', 1, 10 * 60, 'booked', { storica: true, noShow: 1, flex: 2, am: 1, pm: 4 });
+  mk('+393330000004', 'Paola', 'erodita', 're-oto', 3, 15 * 60, 'confirmed', { storica: true, pm: 6 });
+  return state;
+}
+
+// Migrazioni: portano un archivio di una versione precedente a quella attuale senza perdere record.
+export function migrate(state) {
+  if (state.v === 4) {   // v5: numeri di telefono in formato E.164
+    const map = {}, key = p => (map[p] = map[p] || normPhone(p) || p);
+    const rekey = o => { const out = {}; for (const [k, v] of Object.entries(o || {})) { const nk = key(k); if (!(nk in out)) out[nk] = v; } return out; };
+    state.clients = rekey(state.clients); state.chats = rekey(state.chats); state.convo = rekey(state.convo); state.muted = rekey(state.muted);
+    for (const a of state.appts || []) a.phone = key(a.phone);
+    for (const r of state.requests || []) r.phone = key(r.phone);
+    state.v = 5;
+  }
   return state;
 }

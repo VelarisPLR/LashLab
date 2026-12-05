@@ -1,0 +1,18 @@
+PASS | manual booking respects blocked slot | {"code":"blocked","error":"Hai bloccato 09:00–09:30: sbloccalo prima di fissare qui"}
+PASS | reject invalid calendar date | {"code":"invalid","error":"Giorno o orario non valido"}
+PASS | reject past time today | {"code":"past","error":"L’orario scelto è già passato"}
+PASS | reject beyond 60-day horizon | {"code":"horizon","error":"Si può fissare al massimo entro 60 giorni"}
+PASS | normalize same phone | ["+393330000001","+393330000002","+393330000003","+393330000004"]
+PASS | reject premature no-show | "booked"
+PASS | reject unqualified operator assignment | null
+FAIL | existing customer ownership consistent with transfer | {"owner":"erodita","request":"jona"}
+PASS | negated cancellation not interpreted as cancellation | "Nessun problema: il tuo appuntamento di lunedì 7 dicembre alle 10:00 con Jona resta in agenda."
+PASS | reminder preserves in-progress selection | "pick"
+PASS | stale selection cannot resurrect cancelled appointment | "cancelled"
+FAIL | reject duplicated admin/operator code | "admin"
+PASS | unsubscribe scoped to owner | 1
+archivio: lettura fallita Error: 503 simulated
+PASS | read error preserves data and auth | {"thrown":"StorageError: Archivio non raggiungibile","storedAuth":true,"storedAppts":4}
+FAIL | concurrent independent writes retained | {"expected":6,"actual":5}
+PASS | nonexistent request returns error | 404
+PASS | invalid action returns error | 400

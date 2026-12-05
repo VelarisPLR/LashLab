@@ -1,0 +1,27 @@
+Verifica sul VERO Vercel Private Blob — ambiente di prova separato
+Data: 5 dicembre 2026, 12:37 UTC
+Progetto Vercel: lashlab-agenda-staging (prj_k0mThh6wofDYz98E7lFXSzhyCtNw), protetto da accesso Vercel
+Archivio: store_DPD6Bv256kheqR5y (privato, regione fra1) — diverso da quello del sistema online (store_0Ypka0d88ue9u7Sr)
+Libreria: @vercel/blob 2.6.1 — adapter: lib/storage/blob.js (lo stesso del programma)
+Richiesta: GET /api/selftest  (sorgente: staging-selftest/api/selftest.js)   Risposta: 200
+
+PASS percorso inesistente: null
+PASS creazione: restituisce ETag
+PASS creazione su percorso esistente: conflitto
+PASS lettura dopo la scrittura: stesso contenuto e stesso ETag
+PASS scrittura condizionale con ETag corrente: riesce
+PASS lettura immediata dopo la sovrascrittura: ultima versione
+PASS scrittura con ETag superato: conflitto
+PASS dopo il conflitto il contenuto è invariato
+PASS 15 scritture ognuna riletta subito: mai una versione vecchia
+PASS 20 scritture concorrenti sulla stessa versione: 1 riesce, 19 in conflitto
+PASS 50 modifiche concorrenti con ripetizione: tutte conservate, nessuna persa
+PASS elenco per prefisso
+PASS eliminazione
+
+13 superati, 0 falliti
+Concorrenza: 691 conflitti rilevati e ripetuti, 15.673 ms per completare le 50 modifiche
+(funzione eseguita in iad1, archivio in fra1: la distanza allunga i tempi).
+
+Limite: questa verifica prova l'adapter e la regola di scrittura condizionale sul servizio reale.
+Il programma completo non è ancora pubblicato nell'ambiente di prova.

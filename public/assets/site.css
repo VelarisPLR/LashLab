@@ -167,8 +167,9 @@ footer.foot{background:var(--esp);color:#cdb79e}
 .fin address{font-style:normal;line-height:1.7}
 .legal{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font-size:14px;border-top:1px solid #3a2c20;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:baseline}
 .legal .credit{font-size:13px;opacity:.8}
-.legal .credit a{color:inherit;font-weight:600;letter-spacing:.02em;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:3px;display:inline-block;padding:10px 2px;margin:-10px -2px}
-.legal .credit a:hover,.legal .credit a:focus-visible{text-decoration-color:currentColor;opacity:1}
+.legal .credit a{color:#f6ead9;font-weight:700;font-size:16px;letter-spacing:-.03em;text-decoration:none;display:inline-block;padding:10px 2px;margin:-10px -2px 0 2px}
+.legal .credit a .dot{color:#a9c7b4}
+.legal .credit a:hover,.legal .credit a:focus-visible{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:860px){.fin{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
 

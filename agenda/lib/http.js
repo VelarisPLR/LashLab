@@ -29,9 +29,9 @@ export function view(state, req, who = 'admin') {
   if (who !== 'admin') {   // un'operatrice riceve solo la propria agenda, le proprie clienti e i propri avvisi
     const clients = Object.fromEntries(Object.entries(state.clients).filter(([, c]) => c.op === who));
     state = { ...state, clients, appts: state.appts.filter(a => a.op === who), blocks: state.blocks.filter(b => b.op === who), notices: state.notices.filter(x => x.op === who),
-      avail: { [who]: state.avail[who] || {} }, chats: {}, muted: undefined, cal: { [who]: (state.cal || {})[who] }, requests: state.requests.filter(r => r.status === 'open' || r.op === who) };
+      avail: { [who]: state.avail[who] || {} }, chats: {}, muted: undefined, push: undefined, cal: { [who]: (state.cal || {})[who] }, requests: state.requests.filter(r => r.status === 'open' || r.op === who) };
   }
-  return { ...state, convo: undefined, auth: undefined, opAuth: undefined, aiStatus: undefined, locked: !!state.auth, role: who, opCodes: who === 'admin' ? Object.fromEntries(state.ops.map(o => [o.id, !!(state.opAuth || {})[o.id]])) : undefined, now: { ...n, label: `${fmtDate(n.date)}, ${fmtTime(n.min)}`, simulated: !!state.clock }, storage: storage(), ai: !aiAuth(req) ? 'off' : (state.aiStatus ? state.aiStatus.s : 'ready') };
+  return { ...state, convo: undefined, auth: undefined, opAuth: undefined, aiStatus: undefined, vapid: undefined, pushKey: state.vapid ? state.vapid.pub : null, push: undefined, pushCount: Object.fromEntries(Object.entries(state.push || {}).filter(([k]) => who === 'admin' || k === who).map(([k, v]) => [k, v.length])), locked: !!state.auth, role: who, opCodes: who === 'admin' ? Object.fromEntries(state.ops.map(o => [o.id, !!(state.opAuth || {})[o.id]])) : undefined, now: { ...n, label: `${fmtDate(n.date)}, ${fmtTime(n.min)}`, simulated: !!state.clock }, storage: storage(), ai: !aiAuth(req) ? 'off' : (state.aiStatus ? state.aiStatus.s : 'ready') };
 }
 export function send(res, code, obj) { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); }
 export { load, save };

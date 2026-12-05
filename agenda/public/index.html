@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>LashLab Agenda</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#160e09">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LashLab">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
@@ -24,7 +32,7 @@ button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .pill:disabled{opacity:.4;cursor:default}
 .lnk{background:none;border:0;text-decoration:underline;min-height:44px;padding:0 4px;color:inherit}
 /* intestazione */
-.top{background:var(--esp);color:#f6ead9;padding:14px max(4vw,14px)}
+.top{background:var(--esp);color:#f6ead9;padding:calc(14px + env(safe-area-inset-top)) max(4vw,14px) 14px}
 .top .in{max-width:1280px;margin:0 auto;display:grid;gap:10px}
 .top h1{font-size:clamp(24px,3.4vw,34px)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -193,6 +201,7 @@ body.busy .pill,body.busy .sm{opacity:.6}
     </div>
 
     <div data-scr="av" class="ops">
+      <div class="box"><h2>Notifiche su questo telefono</h2><div id="pushBox" style="display:grid;gap:8px"></div></div>
       <div class="box"><h2>Nuove clienti da assegnare</h2><p class="note">Arrivano a tutte le operatrici: la prende chi tocca “La prendo io”.</p><div id="req"></div></div>
       <div class="box"><h2>Avvisi</h2><div id="ntc"></div></div>
     </div>
@@ -231,6 +240,7 @@ const dt=d=>{const[y,m,g]=d.split('-').map(Number);return new Date(Date.UTC(y,m-
 const long=d=>{const t=dt(d);return `${WDL[t.getUTCDay()]} ${t.getUTCDate()} ${MO[t.getUTCMonth()]}`}, cap=s=>s[0].toUpperCase()+s.slice(1);
 const DAYS=60;
 let S=null, phone=null, op='jona', day=null, code='', scr='ag';
+let pushOn=null, pushBusy=false;
 let openA=null, sub=null, openF=null, openC=null, pend=null, seenN=0, toastT=0;
 try{code=localStorage.getItem('ll-code')||''}catch(e){}
 const times=(sel,val)=>{sel.innerHTML='';for(let m=420;m<=1260;m+=30){const o=el('option',null,ft(m));o.value=m;if(m===val)o.selected=true;sel.append(o)}};
@@ -342,6 +352,13 @@ function draw(){
     rq.append(c)});
   const nt=$('ntc');nt.innerHTML='';if(!myN.length)nt.append(el('p','empty','Nessun avviso.'));
   myN.slice(0,20).forEach(n=>{const d=el('div','nt',n.text),w=new Date(n.at);if(!isNaN(w))d.append(el('small',null,w.toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'})));nt.append(d)});
+  /* ---------- notifiche ---------- */
+  {const pb=$('pushBox');pb.innerHTML='';const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,ios=/iPhone|iPad|iPod/.test(navigator.userAgent),home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+    if(ios&&!home){pb.append(el('p',null,'Per ricevere le notifiche, installa prima l’app sul telefono:'));const ol=el('ol');ol.style.cssText='margin:0;padding-left:22px;display:grid;gap:4px';['Apri questa pagina in Safari.','Tocca il pulsante Condividi (il quadrato con la freccia).','Scegli “Aggiungi alla schermata Home”.','Apri LashLab dalla nuova icona e torna qui.'].forEach(t=>ol.append(el('li',null,t)));pb.append(ol)}
+    else if(!can)pb.append(el('p','note','Questo browser non permette le notifiche. Gli avvisi restano visibili qui sotto.'));
+    else if(Notification.permission==='denied')pb.append(el('p',null,'Le notifiche sono bloccate nelle impostazioni del telefono per questa app. Riattivale da Impostazioni → Notifiche → LashLab.'));
+    else if(pushOn){pb.append(el('p',null,'✓ Attive. Ricevi un avviso quando arriva una nuova cliente da assegnare o quando una cliente annulla, sposta o chiede di te.'),btn('pill','Disattiva su questo telefono',pushStop))}
+    else{pb.append(el('p','note','Ricevi un avviso quando arriva una nuova cliente da assegnare o quando una cliente annulla, sposta o chiede di te. L’avviso non contiene dati delle clienti: i dettagli si leggono qui.'),btn('pill gold',pushBusy?'Attivazione…':'Attiva le notifiche',pushStart))}}
   /* ---------- clienti ---------- */
   const q=$('q').value.trim().toLowerCase(),qd=q.replace(/\D/g,''),cb=$('clients');cb.innerHTML='';
   const found=mine.filter(([ph,c])=>!q||c.name.toLowerCase().includes(q)||(qd&&ph.replace(/\D/g,'').includes(qd)));
@@ -444,6 +461,17 @@ $('addForm').addEventListener('submit',async e=>{e.preventDefault();if(addPh==='
     S=j;$('addDlg').close();day=d;scr='ag';draw();toast('Fissato per '+long(d)+' alle '+ft(st)+'. '+(nm||cname(ph))+' è stata avvisata.')}
   catch(x){$('addErr').textContent='Connessione assente. Riprova.'}finally{$('addGo').disabled=false}});
 
+/* ---------- notifiche e installazione ---------- */
+const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+let swReg=null;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').then(async r=>{swReg=r;if('PushManager' in window){pushOn=!!(await r.pushManager.getSubscription());if(S)draw()}}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go&&S)go(e.data.go)})}
+async function pushStart(){if(pushBusy)return;pushBusy=true;draw();
+  try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifiche non autorizzate.',true);return}
+    const r=swReg||await navigator.serviceWorker.ready,s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(S.pushKey)});
+    if(await act({type:'pushsub',op,sub:s.toJSON()},'Notifiche attive su questo telefono.'))pushOn=true;else await s.unsubscribe()}
+  catch(e){toast('Attivazione non riuscita: '+(e.message||e)+'.',true)}finally{pushBusy=false;draw()}}
+async function pushStop(){try{const r=swReg||await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await act({type:'pushoff',sub:{endpoint:s.endpoint}});await s.unsubscribe()}pushOn=false;toast('Notifiche disattivate su questo telefono.')}catch(e){toast('Non riuscito: '+(e.message||e)+'.',true)}draw()}
 /* ---------- comandi ---------- */
 $('bAdd').addEventListener('click',()=>openAdd());
 $('todoGo').addEventListener('click',()=>go('av'));
@@ -460,6 +488,7 @@ $('bDay').addEventListener('click',()=>act({type:'tick',minutes:1440}));
 $('bRem').addEventListener('click',()=>act({type:'reminders'},'Promemoria inviati.'));
 $('bReal').addEventListener('click',()=>act({type:'realtime'}));
 let armed=0;$('bReset').addEventListener('click',e=>{if(Date.now()-armed<4000){armed=0;e.target.textContent='Azzera i dati di prova';phone=null;day=null;act({type:'reset'},'Dati di prova azzerati.')}else{armed=Date.now();e.target.textContent='Tocca di nuovo per confermare'}});
+if(new URLSearchParams(location.search).get('s')==='av')scr='av';
 call('state');
 }
 </script>

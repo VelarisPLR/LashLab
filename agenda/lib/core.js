@@ -38,6 +38,8 @@ const uid = p => `${p}_${randomUUID()}`;   // identificativi non prevedibili e s
 export const op = (state, id) => state.ops.find(o => o.id === id);
 export const svc = (state, id) => state.services.find(s => s.id === id);
 export const opsFor = (state, serviceId) => state.ops.filter(o => o.services.includes(serviceId));
+// Versione di un appuntamento: cambia quando cambiano giorno, orario o stato. Serve a rilevare i conflitti tra dispositivi.
+export const apptVer = a => `${a.date}.${a.start}.${a.status}`;
 export const isActive = a => !!a && a.status !== 'cancelled' && a.status !== 'noshow';
 export const activeAppts = state => state.appts.filter(a => a.status !== 'cancelled' && a.status !== 'noshow');
 export function nextAppt(state, phone) {

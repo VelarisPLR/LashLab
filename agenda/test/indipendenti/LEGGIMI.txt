@@ -2,9 +2,11 @@ Test indipendenti del revisore (Rev.01), rieseguiti sul codice Rev.02.
 
 - originale-*.mjs  : i file del revisore, invariati salvo il percorso degli import.
 - adattato-*.mjs   : stesse prove; cambiano solo le due costanti dei numeri di telefono (ora in formato E.164)
-                     e la prova "read error", perché adesso la lettura fallita solleva un errore invece di restituire uno stato.
-- stub-blob/       : il modulo simulato @vercel/blob fornito dal revisore. NON è la dipendenza reale e NON va in produzione.
-                     Per eseguire le prove, copiarlo in node_modules/@vercel/blob di una copia locale (node_modules è escluso dal repository).
+                     la prova "read error" (la lettura fallita ora solleva un errore invece di restituire uno stato)
+                     e la prova "concurrent independent writes" (la seconda scrittura ora viene rifiutata: la prova verifica il rifiuto e la ripetizione sicura).
+- stub-blob/       : il modulo simulato @vercel/blob fornito dal revisore, conservato per riferimento. Non ha gli ETag, quindi non può
+                     provare le scritture condizionali: le prove adattate usano test/fake-blob, che li riproduce e mantiene la stessa interfaccia (setup, stored).
+                     Preparazione: bash test/prepara-prove.sh (copia test/fake-blob in node_modules/@vercel/blob di una copia locale).
 - esito-*.txt      : risultati effettivi dell'ultima esecuzione.
 
 Esecuzione, da agenda/:  node test/indipendenti/adattato-independent.mjs ; node test/indipendenti/adattato-independent-api.mjs

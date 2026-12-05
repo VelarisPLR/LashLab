@@ -1,6 +1,6 @@
 // Parti comuni alle funzioni: lettura del corpo, stato, token per il servizio AI.
-import { load, save, storage, StorageError } from './store.js';
-import { now, fmtDate, fmtTime, isActive } from './core.js';
+import { load, save, transact, storage, StorageError } from './store.js';
+import { now, fmtDate, fmtTime, isActive, apptVer } from './core.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // Codice di accesso: lo sceglie chi apre il sistema per primo; qui si conserva solo la sua impronta.
@@ -38,9 +38,10 @@ export function view(state, req, who = 'admin') {
     state = { ...state, clients, appts: state.appts.filter(a => a.op === who), blocks: state.blocks.filter(b => b.op === who), notices: state.notices.filter(x => x.op === who),
       avail: { [who]: state.avail[who] || {} }, chats: {}, muted: undefined, push: undefined, cal: { [who]: (state.cal || {})[who] }, requests: state.requests.filter(r => r.status === 'open' || r.op === who) };
   }
-  return { ...state, convo: undefined, auth: undefined, opAuth: undefined, aiStatus: undefined, vapid: undefined, pushKey: state.vapid ? state.vapid.pub : null, push: undefined, pushCount: Object.fromEntries(Object.entries(state.push || {}).filter(([k]) => who === 'admin' || k === who).map(([k, v]) => [k, v.length])), locked: !!state.auth, role: who, opCodes: who === 'admin' ? Object.fromEntries(state.ops.map(o => [o.id, !!(state.opAuth || {})[o.id]])) : undefined, now: { ...n, label: `${fmtDate(n.date)}, ${fmtTime(n.min)}`, simulated: !!state.clock }, storage: storage(), ai: !aiAuth(req) ? 'off' : (state.aiStatus ? state.aiStatus.s : 'ready') };
+  state = { ...state, appts: state.appts.map(a => ({ ...a, ver: apptVer(a) })) };
+  return { ...state, idem: undefined, meta: undefined, convo: undefined, auth: undefined, opAuth: undefined, aiStatus: undefined, vapid: undefined, pushKey: state.vapid ? state.vapid.pub : null, push: undefined, pushCount: Object.fromEntries(Object.entries(state.push || {}).filter(([k]) => who === 'admin' || k === who).map(([k, v]) => [k, v.length])), locked: !!state.auth, role: who, opCodes: who === 'admin' ? Object.fromEntries(state.ops.map(o => [o.id, !!(state.opAuth || {})[o.id]])) : undefined, now: { ...n, label: `${fmtDate(n.date)}, ${fmtTime(n.min)}`, simulated: !!state.clock }, storage: storage(), ai: !aiAuth(req) ? 'off' : (state.aiStatus ? state.aiStatus.s : 'ready') };
 }
 export function send(res, code, obj) { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); }
 // Errore dell'archivio: risposta 503 senza dati; ogni altro errore imprevisto: 500.
 export function fail(res, e) { console.error(e); if (e instanceof StorageError) return send(res, 503, { error: e.message, storage: true }); send(res, 500, { error: 'Errore interno' }); }
-export { load, save };
+export { load, save, transact };

@@ -13,6 +13,6 @@ FAIL | reject duplicated admin/operator code | "admin"
 PASS | unsubscribe scoped to owner | 1
 archivio: lettura fallita Error: 503 simulated
 PASS | read error preserves data and auth | {"thrown":"StorageError: Archivio non raggiungibile","storedAuth":true,"storedAppts":4}
-FAIL | concurrent independent writes retained | {"expected":6,"actual":5}
+PASS | concurrent independent writes retained | {"secondWrite":"ConflictError","expected":6,"actual":6}
 PASS | nonexistent request returns error | 404
 PASS | invalid action returns error | 400

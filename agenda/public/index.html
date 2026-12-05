@@ -173,6 +173,8 @@ body.busy .pill,body.busy .sm{opacity:.6}
     <button class="pill" id="bReset" type="button">Azzera i dati di prova</button>
   </div>
   <p class="note" style="color:#bda88f">Ambiente di simulazione: i messaggi non partono su WhatsApp. Clienti e appuntamenti iniziali sono di esempio; durate dei trattamenti e orari di servizio sono provvisori.</p>
+    <div class="box" id="bkBox"><h2>Copie di sicurezza e dati</h2><p class="note">Il sistema salva una copia ogni giorno e prima di ogni aggiornamento, e le tiene 30 giorni. Scarica ogni tanto i dati anche sul tuo computer.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pill" type="button" id="bkList">Mostra le copie</button><button class="pill" type="button" id="bkNow">Crea una copia ora</button><button class="pill" type="button" id="bkExp">Scarica tutti i dati</button></div><div id="bkOut" style="margin-top:10px;display:grid;gap:6px"></div></div>
     <div class="box" id="codesBox" hidden><h2>Accessi delle operatrici</h2><p class="note">Scegli un codice per ciascuna (almeno 6 caratteri) e consegnalo solo a lei: con quel codice vede soltanto la propria agenda e le proprie clienti.</p><div id="codes"></div></div>
   </details>
 </div></header>
@@ -254,12 +256,14 @@ async function call(path,payload,okText){
     if(r.status===401){$('gate').classList.add('on');$('gateErr').textContent=code?'Codice non valido.':'';return false}
     lastCode=r.ok?'':(j.code||'');
     if(r.status===503){toast('Il sistema non riesce a leggere i dati in questo momento. Non è stato modificato nulla: riprova tra poco.',true);return false}
+    if(r.status===409&&j.code==='conflict'&&j.fresh){S=j.fresh;openA=sub=null;draw();toast(j.error,true);return false}
     if(!r.ok){if(lastCode==='outside')return false;throw new Error(j.error||('errore '+r.status))}
     $('gate').classList.remove('on');S=j;draw();if(okText)toast(okText);return true}
   catch(e){toast('Non riuscito: '+e.message+'.',true);return false}
   finally{document.body.classList.remove('busy')}
 }
-const act=(p,ok)=>call('action',p,ok);
+const newKey=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);
+const act=(p,ok)=>call('action',{idem:newKey(),...p},ok);
 const svc=id=>S.services.find(s=>s.id===id), opn=id=>S.ops.find(o=>o.id===id).name;
 const live=a=>a.status!=='cancelled'&&a.status!=='noshow';
 const cname=p=>(S.clients[p]||{}).name||p;
@@ -330,12 +334,12 @@ function draw(){
           d.type='date';d.required=true;d.min=today;d.max=last;d.value=a.date;times(t,a.start);l1.append(d);l2.append(t);two.append(l1,l2);goB.type='submit';f.style.marginTop='10px';
           f.append(el('p','note','Scegli tu il nuovo orario: '+nm+' riceve un messaggio.'),two,goB);
           const out=moveOut&&moveOut.id===a.id;if(out){d.value=moveOut.d;t.value=moveOut.s;goB.textContent='Sposta comunque, fuori orario';f.insertBefore(el('p','note','È fuori dal tuo orario di servizio. Puoi confermare l’eccezione: resterà annotata negli avvisi.'),goB);[d,t].forEach(x=>x.addEventListener('change',()=>{moveOut=null;draw()}))}
-          f.addEventListener('submit',async e=>{e.preventDefault();const nd=d.value,ns=+t.value;if(await act({type:'moveappt',appt:a.id,date:nd,start:ns,allowOutside:!!out},'Spostato a '+long(nd)+' alle '+ft(ns)+'. '+nm+' è stata avvisata.')){moveOut=null;openA=sub=null;day=nd;draw()}else if(lastCode==='outside'){moveOut={id:a.id,d:nd,s:ns};draw()}});
+          f.addEventListener('submit',async e=>{e.preventDefault();const nd=d.value,ns=+t.value;if(await act({type:'moveappt',appt:a.id,ver:a.ver,date:nd,start:ns,allowOutside:!!out},'Spostato a '+long(nd)+' alle '+ft(ns)+'. '+nm+' è stata avvisata.')){moveOut=null;openA=sub=null;day=nd;draw()}else if(lastCode==='outside'){moveOut={id:a.id,d:nd,s:ns};draw()}});
           p.append(f);
-          if(a.status!=='move'){p.append(el('p','note','Oppure lascia scegliere a lei: il chatbot le propone gli orari liberi più vicini e questo orario si libera.'),btn('pill','Fai scegliere a '+nm,async()=>{if(await act({type:'free',appt:a.id},'Richiesta inviata a '+nm+'.')){sub=null;draw()}}))}
+          if(a.status!=='move'){p.append(el('p','note','Oppure lascia scegliere a lei: il chatbot le propone gli orari liberi più vicini e questo orario si libera.'),btn('pill','Fai scegliere a '+nm,async()=>{if(await act({type:'free',appt:a.id,ver:a.ver},'Richiesta inviata a '+nm+'.')){sub=null;draw()}}))}
           p.append(btn('lnk','Indietro',()=>{sub=null;draw()}))}
-        else if(sub==='cancel'){p.append(el('p',null,`Annullare l’appuntamento di ${nm}? Riceverà un messaggio di annullamento.`));const r=el('div','row');r.append(btn('pill danger','Sì, annulla',async()=>{if(await act({type:'cancel',appt:a.id},'Appuntamento annullato. '+nm+' è stata avvisata.')){openA=sub=null;draw()}}),btn('pill','No, tieni',()=>{sub=null;draw()}));p.append(r)}
-        else if(sub==='noshow'){p.append(el('p',null,`Segnare che ${nm} non si è presentata? D’ora in poi riceverà due promemoria.`));const r=el('div','row');r.append(btn('pill danger','Sì, segna',async()=>{if(await act({type:'noshow',appt:a.id},'Mancata presenza segnata.')){openA=sub=null;draw()}}),btn('pill','No',()=>{sub=null;draw()}));p.append(r)}
+        else if(sub==='cancel'){p.append(el('p',null,`Annullare l’appuntamento di ${nm}? Riceverà un messaggio di annullamento.`));const r=el('div','row');r.append(btn('pill danger','Sì, annulla',async()=>{if(await act({type:'cancel',appt:a.id,ver:a.ver},'Appuntamento annullato. '+nm+' è stata avvisata.')){openA=sub=null;draw()}}),btn('pill','No, tieni',()=>{sub=null;draw()}));p.append(r)}
+        else if(sub==='noshow'){p.append(el('p',null,`Segnare che ${nm} non si è presentata? D’ora in poi riceverà due promemoria.`));const r=el('div','row');r.append(btn('pill danger','Sì, segna',async()=>{if(await act({type:'noshow',appt:a.id,ver:a.ver},'Mancata presenza segnata.')){openA=sub=null;draw()}}),btn('pill','No',()=>{sub=null;draw()}));p.append(r)}
         else{const r=el('div','row');r.style.marginTop='10px';r.append(btn('pill','Sposta',()=>{sub='move';draw()}));if(a.date<=today)r.append(btn('pill','Non si è presentata',()=>{sub='noshow';draw()}));r.append(btn('pill danger','Annulla',()=>{sub='cancel';draw()}));p.append(r);if(c)p.append(el('p','note',fp(a.phone)))}
         w.append(p)}
       tl.append(w)}
@@ -443,7 +447,8 @@ function addChoose(ph,q){addPh=ph;$('addPick').hidden=true;$('addSel').hidden=fa
   if(ph===''){$('addSelN').textContent='Nuova cliente';$('addSelP').textContent='';if(q){if(/\d{3}/.test(q))$('addPhone').value=q;else $('addName').value=q.replace(/\b\p{L}/gu,x=>x.toUpperCase())}}
   else{const c=S.clients[ph];$('addSelN').textContent=c.name;$('addSelP').textContent=fp(ph);if(c.usual&&[...$('addSvc').options].some(x=>x.value===c.usual))$('addSvc').value=c.usual}
   addSync();(ph===''?($('addName').value?$('addPhone'):$('addName')):$('addSvc')).focus()}
-function openAdd(o={}){
+let addIdem='';
+function openAdd(o={}){addIdem=newKey();
   const ss=$('addSvc');ss.innerHTML='';S.ops.find(x=>x.id===op).services.forEach(id=>{const x=el('option',null,`${svc(id).name} · ${svc(id).min} min`);x.value=id;ss.append(x)});
   $('addDate').min=S.now.date;$('addDate').max=add(S.now.date,DAYS-1);$('addDate').value=o.date||day;times($('addTime'),o.start!=null?o.start:600);$('addName').value='';$('addPhone').value='';$('addErr').textContent='';$('addQ').value='';
   addPh='?';$('addPick').hidden=false;$('addSel').hidden=true;addPickDraw();$('addDlg').showModal();
@@ -461,7 +466,7 @@ $('addForm').addEventListener('submit',async e=>{e.preventDefault();if(addPh==='
   if(!addPh&&(!nm||ph.replace(/\D/g,'').length<6)){$('addErr').textContent='Per una cliente nuova servono nome e telefono.';return}
   const d=$('addDate').value,st=+$('addTime').value,hd={'Content-Type':'application/json'};if(code)hd['x-access']=encodeURIComponent(code);
   $('addGo').disabled=true;
-  try{const r=await fetch('/api/action',{method:'POST',headers:hd,body:JSON.stringify({type:'addappt',op,phone:ph,name:nm,service:$('addSvc').value,date:d,start:st,allowOutside:addOut})}),j=await r.json();
+  try{const r=await fetch('/api/action',{method:'POST',headers:hd,body:JSON.stringify({type:'addappt',idem:addIdem+(addOut?'-fuori':''),op,phone:ph,name:nm,service:$('addSvc').value,date:d,start:st,allowOutside:addOut})}),j=await r.json();
     if(r.status===503){$('addErr').textContent='Il sistema non riesce a leggere i dati in questo momento. Non è stato salvato nulla: riprova tra poco.';return}
     if(!r.ok&&j.code==='outside'){addOut=true;$('addErr').textContent='È fuori dal tuo orario di servizio. Tocca di nuovo per confermare l’eccezione: resterà annotata negli avvisi.';$('addGo').textContent='Fissa comunque, fuori orario';return}
     if(!r.ok){$('addErr').textContent=(j.error||'Non riuscito')+'.';return}
@@ -484,6 +489,16 @@ async function pushStart(){if(pushBusy)return;pushBusy=true;draw();
     if(await act({type:'pushsub',op,sub:s.toJSON()},'Notifiche attive su questo telefono.'))pushOn=true;else await s.unsubscribe()}
   catch(e){toast('Attivazione non riuscita: '+(e.message||e)+'.',true)}finally{pushBusy=false;draw()}}
 async function pushStop(){try{const r=swReg||await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await act({type:'pushoff',sub:{endpoint:s.endpoint}});await s.unsubscribe()}pushOn=false;toast('Notifiche disattivate su questo telefono.')}catch(e){toast('Non riuscito: '+(e.message||e)+'.',true)}draw()}
+/* ---------- copie di sicurezza ed esportazione ---------- */
+const hdr=()=>{const h={'Content-Type':'application/json'};if(code)h['x-access']=encodeURIComponent(code);return h};
+let bkArm='';
+async function bk(type,extra){try{const r=await fetch('/api/action',{method:'POST',headers:hdr(),body:JSON.stringify({type,...extra})}),j=await r.json();if(!r.ok){toast('Non riuscito: '+(j.error||r.status)+'.',true);return null}return j}catch(e){toast('Connessione assente. Riprova.',true);return null}}
+function bkDraw(list){const o=$('bkOut');o.innerHTML='';if(!list.length){o.append(el('p','empty','Ancora nessuna copia: la prima viene creata alla prossima modifica.'));return}
+  list.slice(0,40).forEach(b=>{const row=el('div','fld'),m=b.name.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d)-(\d\d)-(\d\d)_(.*)\.json$/),nm=m?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])).toLocaleString('it-IT',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'})+' · '+m[7].replace(/-/g,' '):b.name;
+    row.append(el('span',null,nm),btn('pill'+(bkArm===b.name?' danger':''),bkArm===b.name?'Conferma il ripristino':'Ripristina',async()=>{if(bkArm!==b.name){bkArm=b.name;bkDraw(list);return}bkArm='';const j=await bk('restore',{name:b.name});if(j){S=j;draw();bkDraw(j.backups||[]);toast('Ripristinato: '+j.restored.clients+' clienti, '+j.restored.appts+' appuntamenti. Lo stato di prima è stato salvato come copia.')}}));o.append(row)})}
+$('bkList').addEventListener('click',async()=>{const j=await bk('backups');if(j)bkDraw(j.backups)});
+$('bkNow').addEventListener('click',async()=>{const j=await bk('backupnow');if(j){bkDraw(j.backups);toast('Copia creata.')}});
+$('bkExp').addEventListener('click',async()=>{try{const r=await fetch('/api/export',{headers:hdr()});if(!r.ok){toast('Esportazione non riuscita.',true);return}const u=URL.createObjectURL(await r.blob()),a=el('a');a.href=u;a.download='lashlab-dati-'+S.now.date+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Dati scaricati.')}catch(e){toast('Connessione assente. Riprova.',true)}});
 /* ---------- comandi ---------- */
 $('bAdd').addEventListener('click',()=>openAdd());
 $('todoGo').addEventListener('click',()=>go('av'));

@@ -1,0 +1,51 @@
+== 1. Cinquanta richieste concorrenti sullo stesso orario ==
+PASS | una sola risposta positiva, 49 rifiuti | {"200":1,"409":49}
+PASS | un solo appuntamento salvato in quell’orario | 1
+PASS | i rifiuti dicono che l’orario è occupato | {"overlap":49,"ok":1}
+PASS | solo la cliente riuscita è stata aggiunta | 1
+   conflitti di scrittura rilevati e ripetuti: 49
+== 2. Cinquanta richieste concorrenti su orari distinti ==
+PASS | 50 risposte positive | {"200":50}
+PASS | 50 appuntamenti salvati: nessuna modifica persa | 50
+PASS | identificativi tutti diversi | 54
+   conflitti di scrittura rilevati e ripetuti: 217
+== 2b. Due operatrici modificano cose diverse nello stesso istante ==
+PASS | quattro modifiche contemporanee: tutte conservate | [[200,200,200,200],2,1,5]
+== 3. Stessa chiave di idempotenza ==
+PASS | undici invii con la stessa chiave: un solo appuntamento | 1
+PASS | tutte le risposte positive; le ripetizioni sono segnalate | [{"200":10},true]
+PASS | chiave diversa sullo stesso orario: rifiutata come sovrapposizione | null
+PASS | un solo messaggio alla cliente | 1
+== 4. Archivio non disponibile in lettura ==
+PASS | senza codice: 503, nessun accesso concesso | [503,null]
+PASS | con codice valido: 503 | 503
+PASS | una modifica: 503 | 503
+PASS | dati e protezione di accesso intatti | {"uguale":true}
+PASS | tornato disponibile: senza codice resta 401 | 401
+== 5. Archivio non disponibile in scrittura ==
+PASS | la modifica risponde 503, non un falso successo | [503,"Salvataggio non riuscito: riprova"]
+PASS | archivio invariato | null
+PASS | ripetendo dopo il ripristino del servizio: salvata una volta | 200
+== 6. Migrazione con conservazione dei record ==
+PASS | archivio portato alla versione attuale | [200,5]
+PASS | tutti i record conservati, numeri convertiti, accesso intatto | ["+393330000001","+393405556677"]
+PASS | copia dell’archivio com’era prima della migrazione | ["lashlab/backup/2026-12-05T12-30-14_prima-della-migrazione-v4.json"]
+== 11. Conflitti tra dispositivi ==
+PASS | dispositivo A sposta l’appuntamento | 200
+PASS | dispositivo B, con i dati vecchi: conflitto segnalato, con i dati aggiornati | [409,"conflict"]
+PASS | dispositivo B annulla con i dati vecchi: conflitto | [409,"conflict"]
+PASS | l’appuntamento è rimasto come l’ha lasciato A | ["2026-12-16",900,"booked"]
+PASS | B, con i dati aggiornati: annullamento riuscito | 200
+== Copie di sicurezza, ripristino, esportazione ==
+PASS | copia giornaliera creata alla prima modifica, con lo stato precedente | ["lashlab/backup/2026-12-05T12-30-14_giornaliera.json"]
+PASS | nessuna seconda copia nello stesso giorno | null
+PASS | elenco delle copie chiesto da un’operatrice → 403 | 403
+PASS | ripristino senza codice → 401 | 401
+PASS | ripristino della copia: archivio tornato allo stato precedente, accesso intatto | [200,6,4]
+PASS | prima del ripristino è stata salvata una copia dello stato corrente | null
+PASS | nome di copia non valido → 400 | 400
+PASS | pulizia: le copie oltre i 30 giorni vengono eliminate, tenendo comunque le 5 più recenti | {"vecchieRimaste":2,"totale":5}
+PASS | esportazione chiesta da un’operatrice → 403 | 403
+PASS | esportazione completa per l’amministratore, senza codici né chiavi | ["exportedAt","v","clock","services","ops","avail","clients","appts","blocks","requests","chats","notices","meta"]
+
+38 superati, 0 falliti

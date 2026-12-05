@@ -1,0 +1,21 @@
+Stress test Rev.02D sul VERO Vercel Blob — ambiente di collaudo lashlab-agenda-staging, dati sintetici, senza AI (solo regole)
+Data: 2026-12-05. Endpoint: /api/collaudo (attivo solo con LASHLAB_ENV=staging). Attesa di aggregazione: 4000 ms (compresa nei tempi).
+
+DIFETTO TROVATO (commit b3c3057): in lettura Vercel Blob restituisce l'ETag in forma debole (W/"…"), la scrittura in forma forte ("…");
+ifMatch con la forma debole fallisce sempre. Effetto: sul vero archivio NESSUNA scrittura riusciva ("Sistema occupato").
+Prova (deploy 9fb0e67, /api/collaudo?s=etag): per 1, 8, 40, 200 KB scritto="x" letto=W/"x" head="x" → ifMatch con il valore letto: rifiutato.
+L'autoprova precedente non lo vedeva perché usava contenuti di pochi byte (non compressi → ETag forte). Corretto nell'adattatore; archivio simulato allineato.
+
+Funzioni in iad1, archivio in fra1 (deploy b3c3057):
+ 3 conversazioni:  3 salvate,  3 corrette, 0 errori, mediana  6,4 s, max  7,4 s
+10 conversazioni: 10 salvate, 10 corrette, 0 errori, mediana  9,8 s, max 11,4 s
+25 conversazioni: 25 salvate, 25 corrette, 0 errori, mediana 18,8 s, max 22,2 s
+50 conversazioni: 40 salvate, 40 corrette, 12 risposte 503 (9 messaggi non accettati con errore esplicito, 1 rimasto in coda recuperabile), 0 conferme senza prenotazione, 0 sovrapposizioni, mediana 26,4 s, max 34,5 s
+
+Funzioni in fra1 come l'archivio (deploy c1b0b84):
+10 conversazioni: 10 salvate, 10 corrette, 0 errori, mediana 8,4 s, max 12,0 s
+1 cliente, 5 messaggi consecutivi: ordine rispettato, 1 risposta, 1 prenotazione (10 dicembre 15:00), 0 in coda, mediana 5,4 s
+3 clienti, stesso appuntamento: 1 prenotata, 2 avvisate "non disponibile", mediana 6,0 s
+
+Lettura: l'archivio a oggetto unico regge circa 25 conversazioni nello stesso istante; oltre, parte dei messaggi riceve un errore esplicito (503),
+mai una conferma senza salvataggio. I tempi crescono con il numero di scritture in gara sullo stesso oggetto. 100 conversazioni: non eseguito sul vero archivio (oltre la capacità misurata).

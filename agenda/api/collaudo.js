@@ -14,6 +14,17 @@ export default async function handler(req, res) {
   if (process.env.LASHLAB_ENV !== 'staging' || process.env.LASHLAB_DEMO !== '1') { res.statusCode = 404; return res.end('{"error":"non disponibile"}'); }
   try {
     const q = new URL(req.url, 'http://x').searchParams, s = q.get('s') || 'n', run = Date.now().toString(36), t0 = Date.now(); let rs, extra;
+    if (s === 'etag') {   // diagnosi: l'ETag letto coincide con quello restituito dalla scrittura, anche per contenuti grandi?
+      const { put, get, head } = await import('@vercel/blob'), O = { access: 'private', addRandomSuffix: false, contentType: 'application/json', cacheControlMaxAge: 0 }, out = [];
+      for (const kb of [1, 8, 40, 200]) {
+        const P = `selftest/etag-${run}-${kb}.json`, raw = JSON.stringify({ pad: 'abcdefghij'.repeat(kb * 100) });
+        const w = await put(P, raw, { ...O, allowOverwrite: false }), g = await get(P, { access: 'private', useCache: false }), h = await head(P).catch(e => ({ err: String(e.message).slice(0, 80) }));
+        const txt = await new Response(g.stream).text(); const tryW = async tag => put(P, raw, { ...O, allowOverwrite: true, ifMatch: tag }).then(r => 'ok ' + r.etag, e => 'KO ' + e.name);
+        const row = { kb, scritto: w.etag, letto: g.blob && g.blob.etag, head: h.etag || h.err, uguale: txt === raw }; row.ifMatch_letto = await tryW(row.letto); out.push(row);
+      }
+      const cur = await get('lashlab/state.json', { access: 'private', useCache: false }); const hs = await head('lashlab/state.json').catch(e => ({ err: String(e.message).slice(0, 80) }));
+      return res.end(JSON.stringify({ prove: out, stato: cur ? { letto: cur.blob.etag, head: hs.etag || hs.err, size: cur.blob.size } : null }));
+    }
     if (s === 'cinque') {
       const five = ['ciao', 'vorrei un refill volume', 'giovedì 10 dicembre', 'di pomeriggio', 'verso le 15']; await fresh(2); const T = Date.now();
       rs = await Promise.all(five.map((t, i) => call({ phone: ph(0), text: t, mid: `wamid.${run}-${i}`, ts: T + i })));

@@ -7,7 +7,8 @@ const ph = i => '+39350' + String(1000000 + i);
 const days = ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-22', '2026-12-23', '2026-12-29', '2026-12-30'], hours = ['10:00', '11:00', '12:00', '14:00', '15:00', '16:00'];
 const dn = d => { const t = new Date(d + 'T00:00:00Z'); return ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][t.getUTCDay()] + ' ' + t.getUTCDate() + ' dicembre'; };
 const pct = (a, p) => a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
-async function call(body) { const r = { setHeader() {}, end(s) { try { this.json = JSON.parse(s); } catch { this.text = s; } } }, t = Date.now(); await message({ method: 'POST', url: '/', headers: {}, body }, r); r.ms = Date.now() - t; return r; }
+let HDR = {};
+async function call(body) { const r = { setHeader() {}, end(s) { try { this.json = JSON.parse(s); } catch { this.text = s; } } }, t = Date.now(); await message({ method: 'POST', url: '/', headers: HDR, body }, r); r.ms = Date.now() - t; return r; }
 async function fresh(n) { await transact(async s => { for (const k of Object.keys(s)) delete s[k]; const f = C.seed('2026-12-07'); f.appts = []; for (let i = 0; i < n; i++) f.clients[ph(i)] = C.newClient('Cliente ' + i, i % 2 ? 'erodita' : 'jona', { storica: true }); Object.assign(s, f); return { status: 200 }; }); }
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
@@ -24,6 +25,20 @@ export default async function handler(req, res) {
       }
       const cur = await get('lashlab/state.json', { access: 'private', useCache: false }); const hs = await head('lashlab/state.json').catch(e => ({ err: String(e.message).slice(0, 80) }));
       return res.end(JSON.stringify({ prove: out, stato: cur ? { letto: cur.blob.etag, head: hs.etag || hs.err, size: cur.blob.size } : null }));
+    }
+    if (s === 'ai') {   // prenotazione standard con l'AI vera: testo libero → lista → tocco → conferma
+      const { kpi } = await import('../lib/bot.js'); HDR = { 'x-vercel-oidc-token': req.headers['x-vercel-oidc-token'] || '' };
+      const frasi = ['vorrei un refill volume giovedì pomeriggio', 'ciao! riusciamo a fare il refill volume venerdì dopo pranzo?', 'buongiorno, avrei bisogno del refill volume la settimana prossima, meglio di mattina'], esiti = [];
+      await fresh(6); rs = [];
+      for (let i = 0; i < frasi.length; i++) {
+        const p = ph(i * 2), t = Date.now(); rs.push(await call({ phone: p, text: frasi[i], mid: `wamid.${run}-a${i}` }));
+        let st = await load(), last = st.chats[p].at(-1), u = last.ui;
+        if (u && u.type === 'list') { rs.push(await call({ phone: p, sel: u.items[0].id, mid: `wamid.${run}-b${i}` })); st = await load(); }
+        const a = st.appts.find(x => x.phone === p);
+        esiti.push({ frase: frasi[i], lista: !!(u && u.type === 'list'), prima_riga: u && u.items[0].title, prenotato: a ? a.date + ' ' + C.fmtTime(a.start) : null, messaggi: st.chats[p].length, ultimo: st.chats[p].at(-1).text.slice(0, 90), ms: Date.now() - t });
+      }
+      const st = await load(); HDR = {};
+      return res.end(JSON.stringify({ archivio: 'Vercel Blob (collaudo)', ai: st.aiStatus || null, attesa_ms: Number(process.env.LASHLAB_AGG_MS ?? 4000), esiti, misure: kpi(st) }));
     }
     if (s === 'cinque') {
       const five = ['ciao', 'vorrei un refill volume', 'giovedì 10 dicembre', 'di pomeriggio', 'verso le 15']; await fresh(2); const T = Date.now();

@@ -9,11 +9,15 @@ ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlabstudio.it'             # dominio definitivo (Aruba), collegato a Vercel il 6 dicembre 2026
 INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
-V = '8'                                     # versione di css/js per la cache
+V = '9'                                     # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
 TEL_SHOW, TEL, WA = '351 758 1911', '+393517581911', '393517581911'
 IG = 'https://www.instagram.com/lashlab_studio_villanuovabs/'
+# Soggetti: LashLab è un'insegna. Il centro estetico è di Erodita Kola; Jona Mujali opera in autonomia nello studio. Ognuna ha la propria partita IVA.
+OWNER, OWNER_VAT = 'Erodita Kola', '04524640986'
+OP2, OP2_VAT = 'Jona Mujali', '04519430989'
+EMAIL = 'info@lashlabstudio.it'   # casella da creare su Aruba
 AGENCY = 'https://drome-site.vercel.app/'   # agenzia che ha realizzato il sito; da aggiornare quando DROME avrà il suo dominio
 MAPS = 'https://maps.app.goo.gl/PpTxQgeD3phNrBEP8'
 WA_GENERIC = f'https://wa.me/{WA}?text=Ciao%20LashLab!%20Vorrei%20prenotare%20un%20appuntamento.'
@@ -219,7 +223,7 @@ def footer():
     <address>{STREET}<br>{CAP} {CITY} ({PROV})<br><a href="tel:{TEL}">{TEL_SHOW}</a><br><a href="{IG}" rel="noopener">Instagram</a> · <a href="{MAPS}" rel="noopener">Indicazioni</a></address></div>
   <div><h2>Trattamenti</h2><ul>{sv}</ul></div>
   <div><h2>Lo studio</h2><ul><li><a href="/prezzi/">Prezzi</a></li><li><a href="/lo-studio/">Lo studio</a></li><li><a href="/faq/">Domande frequenti</a></li><li><a href="/contatti/">Contatti e prenotazione</a></li><li><a href="/privacy/">Privacy</a></li></ul></div>
-</div><div class="legal"><span>© <span id="year">2026</span> LashLab · {CITY} ({PROV})</span><span class="credit">Sito realizzato da <a href="{AGENCY}" target="_blank" rel="noopener" aria-label="DROME, sito dell'agenzia (si apre in una nuova scheda)">drome<span class="dot">.</span></a></span></div></footer>
+</div><div class="legal"><p class="ident">LashLab è l’insegna dello studio di {STREET}, {CAP} {CITY} ({PROV}). Centro estetico di {OWNER}, P.IVA {OWNER_VAT}. {OP2} opera in autonomia all’interno dello studio, P.IVA {OP2_VAT}.</p><span>© <span id="year">2026</span> LashLab · {CITY} ({PROV})</span><span class="credit">Sito realizzato da <a href="{AGENCY}" target="_blank" rel="noopener" aria-label="DROME, sito dell'agenzia (si apre in una nuova scheda)">drome<span class="dot">.</span></a></span></div></footer>
 </body></html>'''
 
 def faq_html(items):
@@ -376,11 +380,12 @@ def build_pages():
     page('/privacy/', 'Privacy | LashLab', 'Informativa sul trattamento dei dati personali del sito LashLab.',
          phero([('/privacy/', 'Privacy')], 'Privacy', 'Come questo sito tratta i tuoi dati.', cta=False) + f'''
 <section class="band"><div class="wrap prose">
-<h2>Titolare</h2><p>{NAME}, {STREET}, {CAP} {CITY} ({PROV}) — telefono {TEL_SHOW}.</p>
+<h2>Chi siamo</h2><p>LashLab è l’insegna dello studio di {STREET}, {CAP} {CITY} ({PROV}). Il centro estetico è di {OWNER} (P.IVA {OWNER_VAT}); {OP2} (P.IVA {OP2_VAT}) opera in autonomia all’interno dello studio.</p>
+<h2>Titolare del trattamento</h2><p>Titolare dei dati trattati attraverso questo sito è {OWNER}, {STREET}, {CAP} {CITY} ({PROV}). Per ogni richiesta: <a href="mailto:{EMAIL}">{EMAIL}</a> oppure telefono {TEL_SHOW}. Quando prenoti o vieni seguita da una delle due professioniste, i dati necessari all’appuntamento sono trattati dalla professionista che ti segue, ciascuna per la propria attività.</p>
 <h2>Dati raccolti dal sito</h2><p>Questo sito non ha aree riservate, non usa cookie di profilazione e non salva sul proprio server i dati inseriti. Il modulo di prenotazione compone un messaggio sul tuo dispositivo: nulla viene inviato finché non scegli tu di spedirlo con WhatsApp.</p>
 <h2>WhatsApp, telefono e Instagram</h2><p>Se ci scrivi o ci chiami, trattiamo i dati che ci comunichi (nome, numero, contenuto del messaggio) solo per rispondere e gestire l’appuntamento. WhatsApp e Instagram sono servizi di Meta, che tratta i dati secondo le proprie informative.</p>
 <h2>Servizi tecnici di terze parti</h2><p>Il sito è ospitato da Vercel, che per ragioni tecniche e di sicurezza registra i dati di connessione (ad esempio l’indirizzo IP). I caratteri tipografici sono caricati da Google Fonts: il tuo browser si collega ai server di Google per scaricarli.</p>
-<h2>I tuoi diritti</h2><p>Puoi chiedere in ogni momento accesso, rettifica o cancellazione dei dati che ci hai comunicato, contattandoci ai recapiti indicati sopra. Hai inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali.</p>
+<h2>I tuoi diritti</h2><p>Puoi chiedere in ogni momento accesso, rettifica o cancellazione dei dati che ci hai comunicato, scrivendo a <a href="mailto:{EMAIL}">{EMAIL}</a>. Hai inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali.</p>
 </div></section>''', crumbs=[('/privacy/', 'Privacy')])
 
 def write_all():

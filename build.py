@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlabstudio.it'             # dominio definitivo (Aruba), collegato a Vercel il 6 dicembre 2026
 INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
-V = '9'                                     # versione di css/js per la cache
+V = '10'                                    # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
 TEL_SHOW, TEL, WA = '351 758 1911', '+393517581911', '393517581911'
@@ -191,8 +191,7 @@ def head(path, title, desc, ldjson, preload=''):
 <meta property="og:url" content="{BASE}{path}"><meta property="og:image" content="{BASE}/img/logo-500.webp">
 <meta name="theme-color" content="#160e09">
 <link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&family=Oswald:wght@400&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 {preload}<link rel="stylesheet" href="/assets/site.css?v={V}">
 <script>document.documentElement.classList.add('js')</script>
 <script src="/assets/site.js?v={V}" defer></script>
@@ -384,7 +383,7 @@ def build_pages():
 <h2>Titolare del trattamento</h2><p>Titolare dei dati trattati attraverso questo sito è {OWNER}, {STREET}, {CAP} {CITY} ({PROV}). Per ogni richiesta: <a href="mailto:{EMAIL}">{EMAIL}</a> oppure telefono {TEL_SHOW}. Quando prenoti o vieni seguita da una delle due professioniste, i dati necessari all’appuntamento sono trattati dalla professionista che ti segue, ciascuna per la propria attività.</p>
 <h2>Dati raccolti dal sito</h2><p>Questo sito non ha aree riservate, non usa cookie di profilazione e non salva sul proprio server i dati inseriti. Il modulo di prenotazione compone un messaggio sul tuo dispositivo: nulla viene inviato finché non scegli tu di spedirlo con WhatsApp.</p>
 <h2>WhatsApp, telefono e Instagram</h2><p>Se ci scrivi o ci chiami, trattiamo i dati che ci comunichi (nome, numero, contenuto del messaggio) solo per rispondere e gestire l’appuntamento. WhatsApp e Instagram sono servizi di Meta, che tratta i dati secondo le proprie informative.</p>
-<h2>Servizi tecnici di terze parti</h2><p>Il sito è ospitato da Vercel, che per ragioni tecniche e di sicurezza registra i dati di connessione (ad esempio l’indirizzo IP). I caratteri tipografici sono caricati da Google Fonts: il tuo browser si collega ai server di Google per scaricarli.</p>
+<h2>Servizi tecnici di terze parti</h2><p>Il sito è ospitato da Vercel, che per ragioni tecniche e di sicurezza registra i dati di connessione (ad esempio l’indirizzo IP). I caratteri tipografici sono ospitati su questo stesso sito: per mostrarli il tuo browser non si collega ad altri servizi.</p>
 <h2>I tuoi diritti</h2><p>Puoi chiedere in ogni momento accesso, rettifica o cancellazione dei dati che ci hai comunicato, scrivendo a <a href="mailto:{EMAIL}">{EMAIL}</a>. Hai inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali.</p>
 </div></section>''', crumbs=[('/privacy/', 'Privacy')])
 
@@ -392,7 +391,7 @@ def write_all():
     if OUT.exists(): shutil.rmtree(OUT)
     (OUT / 'assets').mkdir(parents=True)
     make_images(); build_pages()
-    shutil.copy(ROOT / 'src/site.css', OUT / 'assets/site.css'); shutil.copy(ROOT / 'src/site.js', OUT / 'assets/site.js')
+    shutil.copytree(ROOT / 'src/fonts', OUT / 'assets/fonts'); shutil.copy(ROOT / 'src/site.css', OUT / 'assets/site.css'); shutil.copy(ROOT / 'src/site.js', OUT / 'assets/site.js')
     for path, doc in PAGES.items():
         d = OUT / path.strip('/'); d.mkdir(parents=True, exist_ok=True); (d / 'index.html').write_text(doc, encoding='utf-8')
     nf = head('/404', 'Pagina non trovata | LashLab', 'La pagina cercata non esiste.', '') + header('/404') + '<main id="contenuto">' + phero([('/404', 'Pagina non trovata')], 'Pagina non trovata', 'La pagina che cerchi non esiste o è stata spostata.', cta=False) + '<section class="band"><div class="wrap"><p><a class="btn fill" href="/">Torna alla pagina iniziale</a> <a class="btn" href="/trattamenti/">Vedi i trattamenti</a></p></div></section></main>' + footer()

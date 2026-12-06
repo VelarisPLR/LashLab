@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lashlab-seven.vercel.app/sitemap.xml
+Sitemap: https://lashlabstudio.it/sitemap.xml

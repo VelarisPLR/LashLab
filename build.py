@@ -7,7 +7,7 @@ from PIL import Image
 
 ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
-BASE = 'https://lashlab-seven.vercel.app'   # da sostituire con il dominio definitivo
+BASE = 'https://lashlabstudio.it'             # dominio definitivo (Aruba), collegato a Vercel il 6 dicembre 2026
 INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
 V = '8'                                     # versione di css/js per la cache
 

@@ -8,7 +8,7 @@ from PIL import Image
 ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlabstudio.it'             # dominio definitivo (Aruba), collegato a Vercel il 6 dicembre 2026
-INDEXABLE = False                           # True solo sul dominio definitivo, con contenuti e foto confermati
+INDEXABLE = True                            # visibile ai motori di ricerca dal 6 dicembre 2026 (via libera di Daniele)
 V = '10'                                    # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
@@ -18,6 +18,8 @@ IG = 'https://www.instagram.com/lashlab_studio_villanuovabs/'
 OWNER, OWNER_VAT = 'Erodita Kola', '04524640986'
 OP2, OP2_VAT = 'Jona Mujali', '04519430989'
 EMAIL = 'info@lashlabstudio.it'   # casella da creare su Aruba
+EMAIL_ON = False                  # mettere True quando la casella esiste: fino ad allora nell'informativa compare solo il telefono
+CONTACT = (f'<a href="mailto:{EMAIL}">{EMAIL}</a> oppure telefono ' if EMAIL_ON else 'telefono o WhatsApp ')
 AGENCY = 'https://drome-site.vercel.app/'   # agenzia che ha realizzato il sito; da aggiornare quando DROME avrà il suo dominio
 MAPS = 'https://maps.app.goo.gl/PpTxQgeD3phNrBEP8'
 WA_GENERIC = f'https://wa.me/{WA}?text=Ciao%20LashLab!%20Vorrei%20prenotare%20un%20appuntamento.'
@@ -380,11 +382,11 @@ def build_pages():
          phero([('/privacy/', 'Privacy')], 'Privacy', 'Come questo sito tratta i tuoi dati.', cta=False) + f'''
 <section class="band"><div class="wrap prose">
 <h2>Chi siamo</h2><p>LashLab è l’insegna dello studio di {STREET}, {CAP} {CITY} ({PROV}). Il centro estetico è di {OWNER} (P.IVA {OWNER_VAT}); {OP2} (P.IVA {OP2_VAT}) opera in autonomia all’interno dello studio.</p>
-<h2>Titolare del trattamento</h2><p>Titolare dei dati trattati attraverso questo sito è {OWNER}, {STREET}, {CAP} {CITY} ({PROV}). Per ogni richiesta: <a href="mailto:{EMAIL}">{EMAIL}</a> oppure telefono {TEL_SHOW}. Quando prenoti o vieni seguita da una delle due professioniste, i dati necessari all’appuntamento sono trattati dalla professionista che ti segue, ciascuna per la propria attività.</p>
+<h2>Titolare del trattamento</h2><p>Titolare dei dati trattati attraverso questo sito è {OWNER}, {STREET}, {CAP} {CITY} ({PROV}). Per ogni richiesta: {CONTACT}{TEL_SHOW}. Quando prenoti o vieni seguita da una delle due professioniste, i dati necessari all’appuntamento sono trattati dalla professionista che ti segue, ciascuna per la propria attività.</p>
 <h2>Dati raccolti dal sito</h2><p>Questo sito non ha aree riservate, non usa cookie di profilazione e non salva sul proprio server i dati inseriti. Il modulo di prenotazione compone un messaggio sul tuo dispositivo: nulla viene inviato finché non scegli tu di spedirlo con WhatsApp.</p>
 <h2>WhatsApp, telefono e Instagram</h2><p>Se ci scrivi o ci chiami, trattiamo i dati che ci comunichi (nome, numero, contenuto del messaggio) solo per rispondere e gestire l’appuntamento. WhatsApp e Instagram sono servizi di Meta, che tratta i dati secondo le proprie informative.</p>
 <h2>Servizi tecnici di terze parti</h2><p>Il sito è ospitato da Vercel, che per ragioni tecniche e di sicurezza registra i dati di connessione (ad esempio l’indirizzo IP). I caratteri tipografici sono ospitati su questo stesso sito: per mostrarli il tuo browser non si collega ad altri servizi.</p>
-<h2>I tuoi diritti</h2><p>Puoi chiedere in ogni momento accesso, rettifica o cancellazione dei dati che ci hai comunicato, scrivendo a <a href="mailto:{EMAIL}">{EMAIL}</a>. Hai inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali.</p>
+<h2>I tuoi diritti</h2><p>Puoi chiedere in ogni momento accesso, rettifica o cancellazione dei dati che ci hai comunicato, contattandoci ai recapiti indicati sopra. Hai inoltre diritto di proporre reclamo al Garante per la protezione dei dati personali.</p>
 </div></section>''', crumbs=[('/privacy/', 'Privacy')])
 
 def write_all():

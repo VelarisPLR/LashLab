@@ -56,14 +56,14 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "lashlab-seven.vercel.app"
         }
       ],
-      "destination": "https://lashlabstudio.it/:path*",
+      "destination": "https://lashlabstudio.it/$1",
       "permanent": true
     }
   ]

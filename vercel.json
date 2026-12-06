@@ -53,5 +53,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "lashlab-seven.vercel.app"
+        }
+      ],
+      "destination": "https://lashlabstudio.it/:path*",
+      "permanent": true
+    }
   ]
 }

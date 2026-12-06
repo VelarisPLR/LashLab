@@ -2,6 +2,7 @@
 """Genera il sito statico LashLab in ./public (pagine, immagini WebP, sitemap, robots).
 Uso: python3 build.py   — nessuna dipendenza oltre a Pillow."""
 import json, shutil, html
+from urllib.parse import quote
 from pathlib import Path
 from PIL import Image
 
@@ -9,7 +10,7 @@ ROOT = Path(__file__).parent
 OUT = ROOT / 'public'
 BASE = 'https://lashlabstudio.it'             # dominio definitivo (Aruba), collegato a Vercel il 6 dicembre 2026
 INDEXABLE = True                            # visibile ai motori di ricerca dal 6 dicembre 2026 (via libera di Daniele)
-V = '10'                                    # versione di css/js per la cache
+V = '11'                                    # versione di css/js per la cache
 
 NAME, STREET, CAP, CITY, PROV = 'LashLab', 'Via Bruno Corti 13', '25089', 'Villanuova sul Clisi', 'BS'
 TEL_SHOW, TEL, WA = '351 758 1911', '+393517581911', '393517581911'
@@ -395,6 +396,9 @@ def write_all():
     make_images(); build_pages()
     shutil.copytree(ROOT / 'src/fonts', OUT / 'assets/fonts'); shutil.copy(ROOT / 'src/site.css', OUT / 'assets/site.css'); shutil.copy(ROOT / 'src/site.js', OUT / 'assets/site.js')
     for path, doc in PAGES.items():
+        # il messaggio WhatsApp precompilato indica la pagina di partenza: si capisce da dove arrivano le richieste senza statistiche né cookie
+        label = 'pagina iniziale' if path == '/' else path.strip('/').replace('-', ' ')
+        doc = doc.replace(WA_GENERIC, WA_GENERIC + quote(f' (Dal sito: {label})'))
         d = OUT / path.strip('/'); d.mkdir(parents=True, exist_ok=True); (d / 'index.html').write_text(doc, encoding='utf-8')
     nf = head('/404', 'Pagina non trovata | LashLab', 'La pagina cercata non esiste.', '') + header('/404') + '<main id="contenuto">' + phero([('/404', 'Pagina non trovata')], 'Pagina non trovata', 'La pagina che cerchi non esiste o è stata spostata.', cta=False) + '<section class="band"><div class="wrap"><p><a class="btn fill" href="/">Torna alla pagina iniziale</a> <a class="btn" href="/trattamenti/">Vedi i trattamenti</a></p></div></section></main>' + footer()
     (OUT / '404.html').write_text(nf.replace('<link rel="canonical" href="' + BASE + '/404">\n', ''), encoding='utf-8')

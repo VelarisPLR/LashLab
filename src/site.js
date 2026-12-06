@@ -105,7 +105,7 @@ if (f) {
   const link = $('walink'), pre = $('wapre'), PHONE = f.dataset.phone;
   const want = new URLSearchParams(location.search).get('t');
   if (want) { const o = [...f.elements.t.options].find(o => o.value === want); if (o) f.elements.t.value = want; }
-  const build = () => { const m = `Ciao LashLab! Vorrei prenotare un appuntamento.\nTrattamento: ${f.elements.t.value}\nGiorno: ${f.elements.g.value}\nOrario: ${f.elements.o.value}\nGrazie!`; pre.textContent = m; link.href = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(m); };
+  const build = () => { const m = `Ciao LashLab! Vorrei prenotare un appuntamento.\nTrattamento: ${f.elements.t.value}\nGiorno: ${f.elements.g.value}\nOrario: ${f.elements.o.value}\nGrazie!\n(Dal sito: modulo di prenotazione)`; pre.textContent = m; link.href = 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(m); };
   f.addEventListener('input', build); f.addEventListener('submit', e => e.preventDefault()); build();
 }
 const y = $('year'); if (y) y.textContent = new Date().getFullYear();

@@ -1,3 +1,13 @@
+/* caratteri ospitati sul sito (nessuna chiamata a servizi esterni) */
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:300;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:300;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin-300-italic.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:400;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-style:normal;font-weight:300;font-display:swap;src:url(/assets/fonts/jost-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/jost-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Jost";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fonts/jost-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/oswald-latin-400-normal.woff2) format("woff2")}
 /* LashLab — foglio di stile unico. Palette dal logo (oro) e dallo studio (toni caldi). */
 :root{color-scheme:light dark;--bg:light-dark(#f8f0e5,#140d09);--band:light-dark(#f0e1cc,#1e1510);--card:light-dark(#fffaf2,#261b14);--ink:light-dark(#1f1712,#f6ead9);--soft:light-dark(#5f4a3b,#cdb79e);--tag:light-dark(#8f4318,#e5c04e);--esp:#160e09;--amber:#c9672c;--gold:#e5c04e;--gold2:#d1a619;--gl:#f8eab0;--line:light-dark(#e3cfb3,#3a2c20);--ease:cubic-bezier(.22,.8,.2,1);--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif}
 *{box-sizing:border-box;min-width:0}
@@ -166,8 +176,8 @@ footer.foot{background:var(--esp);color:#cdb79e}
 .fin .logo{color:var(--gold);margin-bottom:14px}
 .fin address{font-style:normal;line-height:1.7}
 .legal{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 28px;font-size:14px;border-top:1px solid #3a2c20;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:baseline}
-.legal .ident{flex-basis:100%;margin:0 0 6px;font-size:13px;line-height:1.55;opacity:.8;max-width:90ch}
-.legal .credit{font-size:13px;opacity:.8}
+.legal .ident{flex-basis:100%;margin:0 0 6px;font-size:14px;line-height:1.55;opacity:.8;max-width:90ch}
+.legal .credit{font-size:14px;opacity:.8}
 .legal .credit a{color:#f6ead9;font-weight:700;font-size:16px;letter-spacing:-.03em;text-decoration:none;display:inline-block;padding:10px 2px;margin:-10px -2px 0 2px}
 .legal .credit a .dot{color:#a9c7b4}
 .legal .credit a:hover,.legal .credit a:focus-visible{text-decoration:underline;text-underline-offset:4px}
@@ -185,3 +195,9 @@ footer.foot{background:var(--esp);color:#cdb79e}
 .real{margin:22px 0 0}.real figcaption{font-size:14px;color:var(--soft);margin-top:10px}
 .from{font:500 20px/1.2 var(--serif);color:var(--ink);margin-top:6px}
 @media(max-width:1000px) and (min-width:861px){.nav nav{gap:16px}}
+
+/* elementi da toccare: almeno 44 px di altezza */
+footer.foot li a,footer.foot address a{display:inline-flex;align-items:center;min-height:44px}
+.info dd a,.head p a,.prose p a{display:inline-block;padding:12px 0;margin:-12px 0}
+footer.foot li a{min-width:44px}
+.crumb a{padding:12px 4px;margin:0 -4px;min-width:44px;text-align:center}
